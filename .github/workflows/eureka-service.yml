@@ -43,7 +43,7 @@ jobs:
       - name: Build eureka-service jar
         run: |
           chmod +x gradlew
-          ./gradlew :service:eureka:server:clean :service:eureka:server:bootJar
+          ./gradlew :service:eureka:server:clean :service:eureka:server:test :service:eureka:server:bootJar
 
       - name: Log in to GHCR
         uses: docker/login-action@v3

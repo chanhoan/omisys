@@ -46,7 +46,7 @@ jobs:
       - name: Build payment-service jar
         run: |
           chmod +x gradlew
-          ./gradlew :service:payment:server:clean :service:payment:server:bootJar
+          ./gradlew :service:payment:server:clean :common:domain:test :service:payment:server:test :service:payment:server:bootJar
 
       - name: Log in to GHCR
         uses: docker/login-action@v3

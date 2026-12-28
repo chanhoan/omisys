@@ -43,7 +43,7 @@ jobs:
       - name: Build config-server jar
         run: |
           chmod +x gradlew
-          ./gradlew :service:config:server:clean :service:config:server:bootJar
+          ./gradlew :service:config:server:clean :service:config:server:test :service:config:server:bootJar
 
       - name: Log in to GHCR
         uses: docker/login-action@v3

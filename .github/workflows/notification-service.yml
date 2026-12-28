@@ -47,7 +47,7 @@ jobs:
       - name: Build notification-service jar
         run: |
           chmod +x gradlew
-          ./gradlew :service:notification:server:clean :service:notification:server:bootJar
+          ./gradlew :service:notification:server:clean :common:domain:test :service:notification:server:test :service:notification:server:bootJar
 
       - name: Log in to GHCR
         uses: docker/login-action@v3

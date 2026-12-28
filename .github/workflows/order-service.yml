@@ -49,7 +49,7 @@ jobs:
       - name: Build order-service jar
         run: |
           chmod +x gradlew
-          ./gradlew :service:order:server:clean :service:order:server:bootJar
+          ./gradlew :service:order:server:clean :common:domain:test :service:order:server:test :service:order:server:bootJar
 
       - name: Log in to GHCR
         uses: docker/login-action@v3

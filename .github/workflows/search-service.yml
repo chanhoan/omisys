@@ -44,7 +44,7 @@ jobs:
       - name: Build search-service jar
         run: |
           chmod +x gradlew
-          ./gradlew :service:search:server:clean :service:search:server:bootJar
+          ./gradlew :service:search:server:clean :common:domain:test :service:search:server:test :service:search:server:bootJar
 
       - name: Log in to GHCR
         uses: docker/login-action@v3

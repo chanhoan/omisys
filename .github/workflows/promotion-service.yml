@@ -46,7 +46,7 @@ jobs:
       - name: Build promotion-service jar
         run: |
           chmod +x gradlew
-          ./gradlew :service:promotion:server:clean :service:promotion:server:bootJar
+          ./gradlew :service:promotion:server:clean :common:domain:test :service:promotion:server:test :service:promotion:server:bootJar
 
       - name: Log in to GHCR
         uses: docker/login-action@v3

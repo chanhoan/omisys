@@ -46,7 +46,7 @@ jobs:
       - name: Build auth-service jar
         run: |
           chmod +x gradlew
-          ./gradlew :service:auth:server:clean :service:auth:server:bootJar
+          ./gradlew :service:auth:server:clean :common:domain:test :service:auth:server:test :service:auth:server:bootJar
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
