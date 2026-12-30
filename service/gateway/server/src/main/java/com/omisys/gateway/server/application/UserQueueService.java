@@ -13,6 +13,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -102,7 +103,8 @@ public class UserQueueService {
      * @return RegisterUserResponse (성공 시 0, 실패 시 대기 순번)
      */
     public Mono<RegisterUserResponse> addToProceedQueue(String userId) {
-        return Mono.create(sink -> {
+        // tryLock 은 블로킹이고 락은 스레드가 소유하므로, 획득과 해제를 블로킹용 스레드 하나에서 끝낸다.
+        return Mono.<RegisterUserResponse>create(sink -> {
             lockComponent.execute(userId, 1000, 1000, () -> {
                 try {
                     addUserToQueue(userId)
@@ -113,7 +115,7 @@ public class UserQueueService {
                     sink.error(e);
                 }
             });
-        });
+        }).subscribeOn(Schedulers.boundedElastic());
     }
 
     /**
