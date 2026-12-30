@@ -10,6 +10,26 @@ services:
     environment:
       TOSS_BASE_URL: http://toss-mock:8080
 
+  # 주문마다 알림 메일이 나가므로 실제 SMTP 로 보내면 안 된다. 계정도 비워 설정이 빗나가도 발송되지 않게 한다.
+  notification-service:
+    environment:
+      SPRING_MAIL_HOST: mail-sink
+      SPRING_MAIL_PORT: 1025
+      MAIL_USERNAME: loadtest
+      MAIL_PASSWORD: loadtest
+
+  mail-sink:
+    image: axllent/mailpit:v1.27
+    container_name: mail-sink
+    restart: on-failure
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+      MP_MAX_MESSAGES: 500
+    mem_limit: 128m
+    networks:
+      - omisys-network
+
   toss-mock:
     image: python:3.12-alpine
     container_name: toss-mock
