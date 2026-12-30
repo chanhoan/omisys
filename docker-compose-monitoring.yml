@@ -10,10 +10,15 @@ services:
     image: prom/prometheus:latest
     profiles: ["loadtest"]
     container_name: prometheus
-    restart: always
+    restart: on-failure  # always 면 측정이 끝난 뒤 서버를 재부팅해도 다시 뜬다
     ports:
       - "9090:9090"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-remote-write-receiver
     volumes:
+      - prometheus-data:/prometheus
       - ./prometheus.yml:/etc/prometheus/prometheus.yml
     networks:
       - omisys-network
@@ -23,7 +28,7 @@ services:
     image: grafana/grafana:latest
     profiles: ["loadtest"]
     container_name: grafana
-    restart: always
+    restart: on-failure  # always 면 측정이 끝난 뒤 서버를 재부팅해도 다시 뜬다
     ports:
       - "3000:3000"
     volumes:
@@ -37,7 +42,7 @@ services:
     image: openzipkin/zipkin:latest
     profiles: ["loadtest"]
     container_name: zipkin
-    restart: always
+    restart: on-failure  # always 면 측정이 끝난 뒤 서버를 재부팅해도 다시 뜬다
     environment:
       - STORAGE_TYPE=mem
     ports:
@@ -47,4 +52,5 @@ services:
     mem_limit: 512m
 
 volumes:
+  prometheus-data:
   grafana-data:

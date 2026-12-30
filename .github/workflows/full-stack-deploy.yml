@@ -61,14 +61,12 @@ jobs:
             printf '%s' "$COMPOSE_B64" | base64 --decode > "$deploy_dir/docker-compose.yml"
             printf '%s' "$FIREBASE_B64" | base64 --decode > "$deploy_dir/firebase-adminsdk.json"
 
-            fingerprint="$(docker exec omisys-es01-1 openssl x509 -noout -fingerprint -sha256 -in /usr/share/elasticsearch/config/certs/es01/es01.crt | cut -d= -f2)"
-            test -n "$fingerprint"
-
             : > "$incoming"
             for key in ENCRYPT_KEY GIT_NAME GIT_TOKEN GIT_URI INTERNAL_SECRET PUBLIC_BASE_URL FRONTEND_BASE_URL; do
               printf '%s=%s\n' "$key" "$(printenv "$key")" >> "$incoming"
             done
-            printf 'ELASTIC_FINGERPRINT=%s\n' "$fingerprint" >> "$incoming"
+            # ES 는 평문 HTTP 다. 지문이 있으면 앱이 HTTPS 로 붙으므로 비워 둔다.
+            printf 'ELASTIC_FINGERPRINT=\n' >> "$incoming"
 
             cp "$remote_env" "$remote_env.backup-$(date +%Y%m%d%H%M%S)"
             awk -F= 'NR==FNR { values[$1]=$0; next } { key=$1; if (key in values) { print values[key]; delete values[key]; next } print } END { for (key in values) print values[key] }' "$incoming" "$remote_env" > "$merged"

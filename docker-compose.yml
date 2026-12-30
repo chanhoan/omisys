@@ -5,9 +5,10 @@ services:
     container_name: config-server
     restart: always
     stop_grace_period: 45s
+    mem_limit: 1g
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70 -XX:+UseG1GC -Xss512k"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60 -XX:+UseG1GC -Xss512k"
       SERVER_PORT: 8888
 
       SPRING_CLOUD_CONFIG_SERVER_GIT_URI: ${GIT_URI}
@@ -29,13 +30,14 @@ services:
     image: ghcr.io/chanhoan/omisys-eureka-service:latest
     container_name: eureka-service
     stop_grace_period: 45s
+    mem_limit: 1g
     restart: always
     depends_on:
       config-server:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70 -XX:+UseG1GC -Xss512k"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60 -XX:+UseG1GC -Xss512k"
       SERVER_PORT: 19090
     healthcheck:
       test: [ "CMD", "curl", "-f", "http://localhost:19090/actuator/health" ]
@@ -52,13 +54,14 @@ services:
     image: ghcr.io/chanhoan/omisys-user-service:latest
     container_name: user-service
     stop_grace_period: 45s
+    mem_limit: 1g
     restart: always
     depends_on:
       eureka-service:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70 -XX:+UseG1GC -Xss512k"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60 -XX:+UseG1GC -Xss512k"
 
       USER_MYSQL_DATABASE: ${USER_MYSQL_DATABASE}
       USER_MYSQL_USER: ${USER_MYSQL_USER}
@@ -72,13 +75,14 @@ services:
     image: ghcr.io/chanhoan/omisys-auth-service:latest
     container_name: auth-service
     stop_grace_period: 45s
+    mem_limit: 1g
     restart: always
     depends_on:
       eureka-service:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70 -XX:+UseG1GC -Xss512k"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60 -XX:+UseG1GC -Xss512k"
 
       JWT_SECRET_KEY: ${JWT_SECRET_KEY}
       INTERNAL_SECRET: ${INTERNAL_SECRET}
@@ -91,13 +95,14 @@ services:
     image: ghcr.io/chanhoan/omisys-gateway-service:latest
     container_name: gateway-service
     stop_grace_period: 45s
+    mem_limit: 1g
     restart: always
     depends_on:
       eureka-service:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70 -XX:+UseG1GC -Xss512k"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60 -XX:+UseG1GC -Xss512k"
       MAX_ACTIVE_USERS: ${MAX_ACTIVE_USERS}
       INTERNAL_SECRET: ${INTERNAL_SECRET}
     ports:
@@ -109,6 +114,7 @@ services:
     image: ghcr.io/chanhoan/omisys-product-service:latest
     container_name: product-service
     stop_grace_period: 45s
+    mem_limit: 1g
     restart: always
     depends_on:
       eureka-service:
@@ -116,7 +122,7 @@ services:
     environment:
 
       SPRING_PROFILES_ACTIVE: prod
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70 -XX:+UseG1GC -Xss512k"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60 -XX:+UseG1GC -Xss512k"
 
       ELASTIC_FINGERPRINT: ${ELASTIC_FINGERPRINT}
       ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
@@ -137,13 +143,14 @@ services:
     image: ghcr.io/chanhoan/omisys-order-service:latest
     container_name: order-service
     stop_grace_period: 45s
+    mem_limit: 1g
     restart: always
     depends_on:
       eureka-service:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70 -XX:+UseG1GC -Xss512k"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60 -XX:+UseG1GC -Xss512k"
 
       ORDER_MYSQL_DATABASE: ${ORDER_MYSQL_DATABASE}
       ORDER_MYSQL_USER: ${ORDER_MYSQL_USER}
@@ -156,13 +163,14 @@ services:
     image: ghcr.io/chanhoan/omisys-payment-service:latest
     container_name: payment-service
     stop_grace_period: 45s
+    mem_limit: 1g
     restart: always
     depends_on:
       eureka-service:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70 -XX:+UseG1GC -Xss512k"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60 -XX:+UseG1GC -Xss512k"
 
       PAYMENT_MYSQL_DATABASE: ${PAYMENT_MYSQL_DATABASE}
       PAYMENT_MYSQL_USER: ${PAYMENT_MYSQL_USER}
@@ -180,13 +188,14 @@ services:
     image: ghcr.io/chanhoan/omisys-promotion-service:latest
     container_name: promotion-service
     stop_grace_period: 45s
+    mem_limit: 1g
     restart: always
     depends_on:
       eureka-service:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70 -XX:+UseG1GC -Xss512k"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60 -XX:+UseG1GC -Xss512k"
 
       PROMOTION_MYSQL_DATABASE: ${PROMOTION_MYSQL_DATABASE}
       PROMOTION_MYSQL_USER: ${PROMOTION_MYSQL_USER}
@@ -199,13 +208,14 @@ services:
     image: ghcr.io/chanhoan/omisys-search-service:latest
     container_name: search-service
     stop_grace_period: 45s
+    mem_limit: 1g
     restart: always
     depends_on:
       eureka-service:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70 -XX:+UseG1GC -Xss512k"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60 -XX:+UseG1GC -Xss512k"
 
       ELASTIC_FINGERPRINT: ${ELASTIC_FINGERPRINT}
       ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
@@ -220,13 +230,14 @@ services:
     image: ghcr.io/chanhoan/omisys-review-service:latest
     container_name: review-service
     stop_grace_period: 45s
+    mem_limit: 1g
     restart: always
     depends_on:
       eureka-service:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70 -XX:+UseG1GC -Xss512k"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60 -XX:+UseG1GC -Xss512k"
       SPRING_APPLICATION_NAME: review
 
       REVIEW_MYSQL_DATABASE: ${REVIEW_MYSQL_DATABASE}
@@ -240,13 +251,14 @@ services:
     image: ghcr.io/chanhoan/omisys-notification-service:latest
     container_name: notification-service
     stop_grace_period: 45s
+    mem_limit: 1g
     restart: always
     depends_on:
       eureka-service:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70 -XX:+UseG1GC -Xss512k"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60 -XX:+UseG1GC -Xss512k"
 
       NOTIFICATION_MYSQL_DATABASE: ${NOTIFICATION_MYSQL_DATABASE}
       NOTIFICATION_MYSQL_USER: ${NOTIFICATION_MYSQL_USER}
@@ -264,13 +276,14 @@ services:
     image: ghcr.io/chanhoan/omisys-delivery-service:latest
     container_name: delivery-service
     stop_grace_period: 45s
+    mem_limit: 1g
     restart: always
     depends_on:
       eureka-service:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70 -XX:+UseG1GC -Xss512k"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60 -XX:+UseG1GC -Xss512k"
 
       DELIVERY_MYSQL_DATABASE: ${DELIVERY_MYSQL_DATABASE}
       DELIVERY_MYSQL_USER: ${DELIVERY_MYSQL_USER}
