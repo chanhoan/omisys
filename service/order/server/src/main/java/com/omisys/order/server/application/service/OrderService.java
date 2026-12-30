@@ -21,6 +21,8 @@ import com.omisys.order.server.infrastructure.repository.OutboxEventRepository;
 import com.omisys.order.server.presentation.response.OrderResponse;
 import com.omisys.payment.payment_dto.dto.PaymentInternalDto;
 import com.omisys.payment.payment_dto.dto.PaymentInternalDto.Cancel;
+import com.omisys.payment.payment_dto.dto.PaymentInternalDto.SettleResult;
+import com.omisys.product.product_dto.StockDto;
 import com.omisys.user_dto.infrastructure.AddressDto;
 import com.omisys.user_dto.infrastructure.PointHistoryDto;
 import com.omisys.user_dto.infrastructure.UserDto;
@@ -33,7 +35,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -67,21 +68,60 @@ public class OrderService {
 
     @Transactional
     public Long cancelOrder(Long userId, Long orderId) {
-        UserDto user = userClient.getUser(userId);
-        Order order = validateOrderExists(orderId);
+        return cancelOrder(userClient.getUser(userId), orderId);
+    }
+
+    // 환불이 확정된 뒤에만 나머지를 되돌린다. 중간에 실패하면 주문 상태가 그대로 남아 다시 취소할 수 있고,
+    // 결제·포인트·재고·쿠폰 쪽은 같은 주문의 반복 요청을 한 번만 적용한다
+    private Long cancelOrder(UserDto user, Long orderId) {
+        Order order = lockOrder(orderId);
         order.validateOrderPermission(user);
         order.validateOrderUpdate();
 
-        refundPoint(userId, orderId, order.getPointPrice());
-        rollbackStock(order);
+        SettleResult result = cancelPayment(orderId);
+        if (result == SettleResult.NOT_FOUND && order.getState() == OrderState.COMPLETED) {
+            throw new OrderException(OrderErrorCode.ORDER_PAYMENT_NOT_FOUND, orderId);
+        }
+        releaseAndCancel(order, result == SettleResult.CANCELED);
+        return orderId;
+    }
 
-        if (order.getState().equals(OrderState.COMPLETED)) {
-            cancelPayment(orderId);
+    /** 취소된 주문이 뒤늦게 결제됐을 때 돈만 돌려준다. */
+    public void refundPayment(Long orderId) {
+        cancelPayment(orderId);
+    }
+
+    /** 결제 기한이 지난 주문을 취소한다. 결제 서비스가 미결제라고 확정한 경우에만 진행한다. */
+    @Transactional
+    public void expireUnpaidOrder(Long orderId) {
+        Order order = lockOrder(orderId);
+        if (order.getState() != OrderState.PENDING_PAYMENT) {
+            return;
         }
 
-        refundCoupons(userId, order);
+        SettleResult result = paymentClient.expirePayment(orderId);
+        if (result == null) {
+            throw new OrderException(OrderErrorCode.SERVICE_UNAVAILABLE);
+        }
+        if (result == SettleResult.PAID) {
+            log.info("결제된 주문이라 만료하지 않음. 결제 완료 이벤트가 처리한다. orderId={}", orderId);
+            return;
+        }
+        releaseAndCancel(order, result == SettleResult.CANCELED);
+    }
+
+    private void releaseAndCancel(Order order, boolean paid) {
+        try {
+            refundPoint(order);
+            rollbackStock(order);
+        } catch (RuntimeException e) {
+            log.error("[COMPENSATION-FAIL] 결제는 정리됐지만 포인트·재고 복구 실패 — 주문 취소 재시도 필요. orderId={}",
+                    order.getOrderId(), e);
+            throw e;
+        }
+        refundCoupons(order);
         order.cancel();
-        return orderId;
+        saveOutboxEvent(order, order.getUserId(), OrderState.CANCELED, paid);
     }
 
     @Transactional
@@ -92,28 +132,33 @@ public class OrderService {
             throw new OrderException(OrderErrorCode.ORDER_PERMISSION_DENIED);
         }
 
-        Order order = validateOrderExists(orderId);
-
         OrderState state;
         try {
             state = OrderState.valueOf(orderState);
-            order.updateState(state);
         } catch (IllegalArgumentException e) {
             throw new OrderException(OrderErrorCode.ORDER_STATE_NOT_FOUND);
         }
 
+        // 상태만 바꾸면 환불 없이 취소되므로 취소 절차를 그대로 탄다
+        if (state == OrderState.CANCELED) {
+            return cancelOrder(user, orderId);
+        }
+
+        Order order = lockOrder(orderId);
+        order.updateState(state);
+
         if (NOTIFIABLE_STATES.contains(state)) {
-            saveOutboxEvent(order, userId, state);
+            saveOutboxEvent(order, userId, state, null);
         }
 
         return orderId;
     }
 
-    private void saveOutboxEvent(Order order, Long userId, OrderState state) {
+    private void saveOutboxEvent(Order order, Long userId, OrderState state, Boolean paid) {
         String displayProductName = order.getOrderProducts().get(0).getProductName();
         NotificationOrderDto dto = new NotificationOrderDto(
                 order.getOrderId(), order.getUserId(),
-                state.getDescription(), displayProductName, order.getTotalQuantity());
+                state.getDescription(), displayProductName, order.getTotalQuantity(), paid);
         String payload;
         try {
             payload = objectMapper.writeValueAsString(dto);
@@ -131,7 +176,7 @@ public class OrderService {
     @Transactional
     public Long updateOrderAddress(Long userId, Long orderId, Long addressId) {
         UserDto user = userClient.getUser(userId);
-        Order order = validateOrderExists(orderId);
+        Order order = lockOrder(orderId);
         order.validateOrderPermission(user);
         order.validateOrderUpdate();
 
@@ -145,7 +190,7 @@ public class OrderService {
     @Transactional
     public Long registerOrderInvoiceNumber(Long userId, Long orderId, String invoiceNumber) {
         UserDto user = userClient.getUser(userId);
-        Order order = validateOrderExists(orderId);
+        Order order = lockOrder(orderId);
         order.validateOrderPermission(user);
 
         order.registerOrderInvoiceNumber(invoiceNumber);
@@ -206,7 +251,7 @@ public class OrderService {
     @Transactional
     public void deleteOrder(Long userId, Long orderId) {
         UserDto user = userClient.getUser(userId);
-        Order order = validateOrderExists(orderId);
+        Order order = lockOrder(orderId);
         order.validateOrderPermission(user);
         order.validateOrderDelete();
         order.delete();
@@ -218,6 +263,14 @@ public class OrderService {
                 .filter(o -> o.getUserId().equals(userId))
                 .filter(o -> o.getState().equals(OrderState.PURCHASE_CONFIRMED))
                 .isPresent();
+    }
+
+    /** 상태를 바꾸기 전에 호출한다. 이후 상태 검사는 잠금을 얻은 시점의 최신 값으로 이뤄진다. */
+    @Transactional
+    public Order lockOrder(Long orderId) {
+        return orderRepository.findByIdForUpdate(orderId).orElseThrow(
+                () -> new OrderException(OrderErrorCode.ORDER_NOT_FOUND)
+        );
     }
 
     public Order validateOrderExists(Long orderId) {
@@ -236,8 +289,11 @@ public class OrderService {
         return orderProducts.stream().map(OrderResponse.MyOrderProductResponse::fromEntity).toList();
     }
 
-    private void refundPoint(Long userId, Long orderId, BigDecimal pointPrice) {
-        PointHistoryDto pointHistory = new PointHistoryDto(userId, orderId, pointPrice
+    private void refundPoint(Order order) {
+        if (order.getPointPrice().signum() <= 0) {
+            return;
+        }
+        PointHistoryDto pointHistory = new PointHistoryDto(order.getUserId(), order.getOrderId(), order.getPointPrice()
                 , POINT_HISTORY_TYPE_REFUND, POINT_DESCRIPTION_ORDER_CANCEL);
         userClient.createPointHistory(pointHistory);
     }
@@ -247,23 +303,28 @@ public class OrderService {
         Map<String, Integer> orderProductQuantities = orderProducts.stream().collect(Collectors.toMap(
                 OrderProduct::getProductId, OrderProduct::getQuantity));
 
-        productClient.rollbackStock(orderProductQuantities);
+        productClient.rollbackStock(new StockDto.Rollback(order.getOrderNo(), orderProductQuantities, true));
     }
 
-    private void cancelPayment(Long orderId) {
+    private SettleResult cancelPayment(Long orderId) {
         PaymentInternalDto.Cancel paymentCancel = new Cancel(orderId, CANCEL_REASON);
-        paymentClient.cancelPayment(paymentCancel);
+        SettleResult result = paymentClient.cancelPayment(paymentCancel);
+        // 이전 버전 payment는 환불에 실패해도 200을 주므로, 결과가 없는 응답은 성공으로 보지 않는다
+        if (result == null) {
+            throw new OrderException(OrderErrorCode.SERVICE_UNAVAILABLE);
+        }
+        return result;
     }
 
-    private void refundCoupons(Long userId, Order order) {
+    private void refundCoupons(Order order) {
         List<OrderProduct> orderProducts = orderProductRepository.findByOrder(order);
         orderProducts.stream()
                 .filter(op -> op.getUserCouponId() != null)
                 .forEach(op -> {
                     try {
-                        promotionClient.refundCoupon(op.getUserCouponId(), userId);
+                        promotionClient.refundCoupon(op.getUserCouponId(), order.getUserId());
                     } catch (Exception e) {
-                        log.error("[COMPENSATION-FAIL] 쿠폰 환불 실패 — 수동 복구 필요. couponId={}, userId={}", op.getUserCouponId(), userId, e);
+                        log.error("[COMPENSATION-FAIL] 쿠폰 환불 실패 — 수동 복구 필요. couponId={}, userId={}", op.getUserCouponId(), order.getUserId(), e);
                     }
                 });
     }

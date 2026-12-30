@@ -113,8 +113,8 @@ class CouponInternalServiceTest {
     }
 
     @Test
-    @DisplayName("refundCoupon: 사용되지 않은 쿠폰이면 COUPON_NOT_USED 예외")
-    void refundCoupon_fail_not_used() {
+    @DisplayName("refundCoupon: 이미 미사용이면 환불이 끝난 것으로 보고 성공한다(취소 재시도)")
+    void refundCoupon_alreadyUnused_isIdempotent() {
         // given
         Long userId = 1L;
         Long couponId = 10L;
@@ -125,12 +125,8 @@ class CouponInternalServiceTest {
         when(userCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId)).thenReturn(userCoupon);
 
         // when & then
-        assertThatThrownBy(() -> couponInternalService.refundCoupon(couponId, userId))
-                .isInstanceOf(PromotionException.class)
-                .satisfies(ex -> {
-                    PromotionException pe = (PromotionException) ex;
-                    assertThat(pe.getErrorCode()).isEqualTo(PromotionErrorCode.COUPON_NOT_USED);
-                });
+        assertThatCode(() -> couponInternalService.refundCoupon(couponId, userId)).doesNotThrowAnyException();
+        assertThat(userCoupon.getIsUsed()).isFalse();
     }
 
     @Test

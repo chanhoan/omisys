@@ -15,7 +15,10 @@ public interface PaymentClient {
     PaymentInternalDto.Created payment(@RequestBody PaymentInternalDto.Create createRequest);
 
     @PostMapping("/internal/payments/cancel")
-    void cancelPayment(@RequestBody PaymentInternalDto.Cancel cancelRequest);
+    PaymentInternalDto.SettleResult cancelPayment(@RequestBody PaymentInternalDto.Cancel cancelRequest);
+
+    @PostMapping("/internal/payments/{orderId}/expire")
+    PaymentInternalDto.SettleResult expirePayment(@PathVariable(name = "orderId") Long orderId);
 
     @GetMapping("/internal/payments/{orderId}")
     PaymentInternalDto.Get getPayment(@PathVariable(name = "orderId") Long orderId);

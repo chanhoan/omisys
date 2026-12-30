@@ -5,6 +5,7 @@ import com.omisys.common.domain.entity.KafkaTopicConstant;
 import com.omisys.order.server.domain.model.Order;
 import com.omisys.order.server.domain.model.OrderProduct;
 import com.omisys.order.server.domain.model.outbox.OutboxEvent;
+import com.omisys.order.server.domain.model.vo.OrderState;
 import com.omisys.order.server.exception.OrderException;
 import com.omisys.order.server.infrastructure.event.PaymentCompletedEvent;
 import com.omisys.order.server.infrastructure.repository.OutboxEventRepository;
@@ -36,13 +37,15 @@ class OrderEventHandlerTest {
         PaymentCompletedEvent event = new PaymentCompletedEvent();
         event.setOrderId(10L);
         event.setUserId(1L);
+        event.setPaymentId(77L);
         event.setSuccess(true);
 
         String json = objectMapper.writeValueAsString(event);
 
         Order order = mock(Order.class);
-        when(orderService.validateOrderExists(10L)).thenReturn(order);
+        when(orderService.lockOrder(10L)).thenReturn(order);
         OrderProduct orderProduct = mock(OrderProduct.class);
+        when(order.getState()).thenReturn(OrderState.PENDING_PAYMENT);
         when(orderProduct.getProductName()).thenReturn("테스트상품");
         when(order.getOrderId()).thenReturn(10L);
         when(order.getOrderProducts()).thenReturn(List.of(orderProduct));
@@ -53,6 +56,7 @@ class OrderEventHandlerTest {
 
         // then
         verify(order).complete();
+        verify(order).setPaymentId(77L);
         // 성공 케이스에서는 cancelOrder가 호출되면 안 된다.
         verify(orderService, never()).cancelOrder(anyLong(), anyLong());
 
@@ -78,7 +82,7 @@ class OrderEventHandlerTest {
 
         // then
         verify(orderService).cancelOrder(1L, 10L);
-        verify(orderService, never()).validateOrderExists(anyLong());
+        verify(orderService, never()).lockOrder(anyLong());
         verify(outboxEventRepository, never()).save(any());
     }
 
@@ -91,5 +95,34 @@ class OrderEventHandlerTest {
         // when & then
         assertThatThrownBy(() -> orderEventHandler.handlePaymentCompleteEvent(invalidJson))
                 .isInstanceOf(OrderException.class);
+    }
+
+    @Test
+    @DisplayName("이미 완료된 주문의 중복 결제 이벤트는 무시한다")
+    void handlePaymentCompleteEvent_duplicate_isIgnored() {
+        Order order = mock(Order.class);
+        when(order.getState()).thenReturn(OrderState.SHIPPING);
+        when(orderService.lockOrder(10L)).thenReturn(order);
+
+        orderEventHandler.handlePaymentCompleteEvent("{\"orderId\":10,\"paymentId\":77,\"userId\":1,\"success\":true}");
+
+        verify(order, never()).complete();
+        verify(order, never()).setPaymentId(any());
+        verify(orderService, never()).refundPayment(any());
+        verifyNoInteractions(outboxEventRepository);
+    }
+
+    @Test
+    @DisplayName("이미 취소된 주문이 결제되면 되살리지 않고 환불한다")
+    void handlePaymentCompleteEvent_canceledOrder_isRefunded() {
+        Order order = mock(Order.class);
+        when(order.getState()).thenReturn(OrderState.CANCELED);
+        when(orderService.lockOrder(10L)).thenReturn(order);
+
+        orderEventHandler.handlePaymentCompleteEvent("{\"orderId\":10,\"paymentId\":77,\"userId\":1,\"success\":true}");
+
+        verify(orderService).refundPayment(10L);
+        verify(order, never()).complete();
+        verifyNoInteractions(outboxEventRepository);
     }
 }

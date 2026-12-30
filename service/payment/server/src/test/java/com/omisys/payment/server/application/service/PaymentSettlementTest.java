@@ -1,0 +1,349 @@
+package com.omisys.payment.server.application.service;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.omisys.common.domain.entity.KafkaTopicConstant;
+import com.omisys.payment.payment_dto.dto.PaymentInternalDto.SettleResult;
+import com.omisys.payment.server.application.service.FakeToss.Reply;
+import com.omisys.payment.server.domain.model.Payment;
+import com.omisys.payment.server.domain.model.PaymentState;
+import com.omisys.payment.server.domain.model.outbox.OutboxEvent;
+import com.omisys.payment.server.domain.repository.OutboxEventRepository;
+import com.omisys.payment.server.domain.repository.PaymentHistoryRepository;
+import com.omisys.payment.server.domain.repository.PaymentRepository;
+import com.omisys.payment.server.exception.PaymentErrorCode;
+import com.omisys.payment.server.exception.PaymentException;
+import com.omisys.payment.server.infrastructure.client.TossStatusClient;
+import com.omisys.payment.server.presentation.request.PaymentRequest;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
+import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+/** 결제 행의 상태가 결제·취소·만료 사이의 심판 역할을 하는지 확인한다. */
+class PaymentSettlementTest {
+
+    private final PaymentRepository paymentRepository = mock(PaymentRepository.class);
+    private final PaymentHistoryRepository historyRepository = mock(PaymentHistoryRepository.class);
+    private final OutboxEventRepository outboxRepository = mock(OutboxEventRepository.class);
+    private final Payment payment = payment(1L, "key1");
+
+    private FakeToss toss;
+    private PaymentService paymentService;
+    private PaymentInternalService internalService;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        toss = new FakeToss();
+        RestTemplateBuilder builder = new RestTemplateBuilder();
+        TossStatusClient statusClient = new TossStatusClient(builder);
+        ReflectionTestUtils.setField(statusClient, "originalKey", "k");
+        ReflectionTestUtils.setField(statusClient, "tossPaymentUrl", toss.baseUrl());
+        paymentService = new PaymentService(paymentRepository, historyRepository, outboxRepository, builder,
+                new ObjectMapper(), statusClient);
+        ReflectionTestUtils.setField(paymentService, "originalKey", "k");
+        ReflectionTestUtils.setField(paymentService, "tossPaymentUrl", toss.baseUrl());
+        internalService = new PaymentInternalService(paymentRepository, historyRepository, builder,
+                paymentService, statusClient);
+        ReflectionTestUtils.setField(internalService, "originalKey", "k");
+        ReflectionTestUtils.setField(internalService, "tossPaymentsUrl", toss.baseUrl());
+
+        when(paymentRepository.findByPaymentKeyForUpdate("key1")).thenReturn(Optional.of(payment));
+        when(paymentRepository.findAllByOrderIdForUpdate(10L)).thenReturn(List.of(payment));
+    }
+
+    @AfterEach
+    void tearDown() {
+        toss.close();
+    }
+
+    // ── paymentSuccess ──────────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("paymentSuccess: 이미 PAYMENT면 승인·이벤트·이력 없이 성공으로 응답한다")
+    void success_alreadyPaid_isIdempotent() {
+        payment.setState(PaymentState.PAYMENT);
+
+        assertThat(paymentService.paymentSuccess("key1").getOrderId()).isEqualTo(10L);
+
+        assertThat(toss.calls).isEmpty();
+        verifyNoInteractions(historyRepository, outboxRepository);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = PaymentState.class, names = {"PENDING", "PAYMENT"}, mode = EnumSource.Mode.EXCLUDE)
+    @DisplayName("paymentSuccess: 취소된 결제는 Toss 승인을 호출하기 전에 거절한다")
+    void success_notPayable_isRejectedBeforeConfirm(PaymentState state) {
+        payment.setState(state);
+
+        assertCode(() -> paymentService.paymentSuccess("key1"), PaymentErrorCode.PAYMENT_NOT_PAYABLE);
+
+        assertThat(toss.calls).isEmpty();
+        assertThat(payment.getState()).isEqualTo(state);
+    }
+
+    @Test
+    @DisplayName("paymentSuccess 재시도: Toss가 이미 승인한 결제면 상태를 조회해 완료 처리한다")
+    void success_alreadyProcessedAtToss_completes() {
+        toss.confirm = Reply.error(400, "ALREADY_PROCESSED_PAYMENT");
+        toss.lookup = Reply.status("DONE");
+
+        paymentService.paymentSuccess("key1");
+
+        assertCompletedOnce();
+    }
+
+    @Test
+    @DisplayName("paymentSuccess: 승인이 거절되고 Toss 상태도 DONE이 아니면 결제 완료로 만들지 않는다")
+    void success_declined_changesNothing() {
+        toss.confirm = Reply.error(403, "REJECT_CARD_PAYMENT");
+        toss.lookup = Reply.status("ABORTED");
+
+        assertThatThrownBy(() -> paymentService.paymentSuccess("key1")).isInstanceOf(PaymentException.class);
+
+        assertUntouched();
+    }
+
+    // ── cancel ──────────────────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("cancel: 미결제 세션은 Toss 취소 없이 CANCEL로 닫고, 늦게 온 성공 콜백은 승인 전에 거절된다")
+    void cancel_unpaid_closesLocally_andRefusesLateSuccess() {
+        assertThat(cancel()).isEqualTo(SettleResult.UNPAID);
+
+        assertThat(payment.getState()).isEqualTo(PaymentState.CANCEL);
+        assertCode(() -> paymentService.paymentSuccess("key1"), PaymentErrorCode.PAYMENT_NOT_PAYABLE);
+        assertThat(toss.calls).containsExactly("lookup");
+    }
+
+    @Test
+    @DisplayName("cancel: 우리 쪽은 PENDING이어도 Toss가 DONE이면 환불한다")
+    void cancel_pendingButPaidAtToss_refunds() {
+        toss.lookup = Reply.status("DONE");
+
+        assertThat(cancel()).isEqualTo(SettleResult.CANCELED);
+
+        assertThat(toss.calls).containsExactly("lookup", "cancel");
+        assertThat(payment.getState()).isEqualTo(PaymentState.CANCEL);
+        verify(historyRepository).save(any());
+    }
+
+    @Test
+    @DisplayName("cancel: 이미 CANCEL이면 Toss 호출 없이 성공한다")
+    void cancel_alreadyCanceled_isIdempotent() {
+        payment.setState(PaymentState.CANCEL);
+
+        assertThat(cancel()).isEqualTo(SettleResult.CANCELED);
+
+        assertThat(toss.calls).isEmpty();
+        verifyNoInteractions(historyRepository);
+    }
+
+    @Test
+    @DisplayName("cancel: Toss는 환불했지만 우리 커밋만 실패했던 결제는 재시도에서 취소로 맞춘다")
+    void cancel_alreadyCanceledAtToss_succeeds() {
+        payment.setState(PaymentState.PAYMENT);
+        toss.cancel = Reply.error(400, "ALREADY_CANCELED_PAYMENT");
+
+        assertThat(cancel()).isEqualTo(SettleResult.CANCELED);
+
+        assertThat(payment.getState()).isEqualTo(PaymentState.CANCEL);
+    }
+
+    @Test
+    @DisplayName("cancel: 환불이 거절되면 실패하고 상태를 바꾸지 않는다")
+    void cancel_refundRejected_fails() {
+        payment.setState(PaymentState.PAYMENT);
+        toss.cancel = Reply.error(403, "NOT_CANCELABLE_PAYMENT");
+
+        assertThatThrownBy(this::cancel).isInstanceOf(PaymentException.class);
+
+        assertThat(payment.getState()).isEqualTo(PaymentState.PAYMENT);
+        verifyNoInteractions(historyRepository);
+    }
+
+    @Test
+    @DisplayName("cancel: 주문에 결제 행이 여러 개면 모두 정리한다")
+    void cancel_duplicateRows_settlesAll() {
+        Payment second = payment(2L, "key2");
+        second.setState(PaymentState.PAYMENT);
+        when(paymentRepository.findAllByOrderIdForUpdate(10L)).thenReturn(List.of(payment, second));
+
+        assertThat(cancel()).isEqualTo(SettleResult.CANCELED);
+
+        assertThat(List.of(payment, second)).allMatch(p -> p.getState() == PaymentState.CANCEL);
+        assertThat(toss.calls).containsExactly("lookup", "cancel");
+    }
+
+    // ── expire ──────────────────────────────────────────────────────────────────
+
+    @ParameterizedTest
+    @ValueSource(strings = {"READY", "EXPIRED", "ABORTED", "CANCELED"})
+    @DisplayName("expire: 문서화된 미결제 상태면 결제를 닫는다")
+    void expire_unpaidStatus_closes(String status) {
+        toss.lookup = Reply.status(status);
+
+        assertThat(internalService.expirePayment(10L)).isEqualTo(SettleResult.UNPAID);
+
+        assertThat(payment.getState()).isEqualTo(PaymentState.CANCEL);
+        verifyNoInteractions(outboxRepository);
+    }
+
+    @Test
+    @DisplayName("expire: 404 NOT_FOUND_PAYMENT는 확정된 미결제로 본다")
+    void expire_notFoundPayment_closes() {
+        toss.lookup = Reply.error(404, "NOT_FOUND_PAYMENT");
+
+        assertThat(internalService.expirePayment(10L)).isEqualTo(SettleResult.UNPAID);
+
+        assertThat(payment.getState()).isEqualTo(PaymentState.CANCEL);
+    }
+
+    @Test
+    @DisplayName("expire: Toss가 DONE이면 취소하지 않고 결제 완료로 맞춘다")
+    void expire_paidAtToss_completes() {
+        toss.lookup = Reply.status("DONE");
+
+        assertThat(internalService.expirePayment(10L)).isEqualTo(SettleResult.PAID);
+
+        assertCompletedOnce();
+    }
+
+    @Test
+    @DisplayName("expire: 이미 PAYMENT면 이벤트를 다시 내지 않고 PAID를 돌려준다")
+    void expire_alreadyPaid_reportsPaid() {
+        payment.setState(PaymentState.PAYMENT);
+
+        assertThat(internalService.expirePayment(10L)).isEqualTo(SettleResult.PAID);
+
+        assertThat(toss.calls).isEmpty();
+        verifyNoInteractions(historyRepository, outboxRepository);
+    }
+
+    @Test
+    @DisplayName("expire: 이미 취소된 결제는 CANCELED, 결제 행이 없으면 NOT_FOUND")
+    void expire_canceledOrMissing() {
+        payment.setState(PaymentState.CANCEL);
+
+        assertThat(internalService.expirePayment(10L)).isEqualTo(SettleResult.CANCELED);
+        assertThat(internalService.expirePayment(11L)).isEqualTo(SettleResult.NOT_FOUND);
+    }
+
+    // ── 상태를 확정할 수 없으면 아무것도 바꾸지 않는다 ───────────────────────────────
+
+    static Stream<Reply> undetermined() {
+        return Stream.of(
+                Reply.error(500, "FAILED_PAYMENT_INTERNAL_SYSTEM_PROCESSING"),
+                Reply.of(503, ""),
+                Reply.error(401, "UNAUTHORIZED_KEY"),
+                Reply.error(403, "FORBIDDEN_CONSECUTIVE_REQUEST"),
+                Reply.error(404, "NOT_FOUND"),
+                Reply.of(404, "<html>no route</html>"),
+                Reply.of(200, "not json"),
+                Reply.of(200, ""),
+                Reply.of(200, "{}"),
+                Reply.status("SOMETHING_NEW"),
+                // 승인이 진행 중이거나 돈 일부가 이미 움직였을 수 있는 상태
+                Reply.status("IN_PROGRESS"),
+                Reply.status("WAITING_FOR_DEPOSIT"),
+                Reply.status("PARTIAL_CANCELED"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("undetermined")
+    @DisplayName("Toss 상태가 불확실하면 만료도 취소도 실패하고 아무것도 바뀌지 않는다")
+    void undeterminedStatus_defers(Reply reply) {
+        toss.lookup = reply;
+
+        assertCode(() -> internalService.expirePayment(10L), PaymentErrorCode.PAYMENT_STATUS_UNKNOWN);
+        assertCode(this::cancel, PaymentErrorCode.PAYMENT_STATUS_UNKNOWN);
+
+        assertUntouched();
+        assertThat(toss.calls).containsOnly("lookup");
+    }
+
+    @Test
+    @DisplayName("Toss 조회가 응답하지 않으면 타임아웃 후 실패하고 아무것도 바뀌지 않는다")
+    void lookupTimeout_defers() {
+        toss.lookup = new Reply(200, "{\"status\":\"READY\"}", 8_000);
+
+        assertCode(() -> internalService.expirePayment(10L), PaymentErrorCode.PAYMENT_STATUS_UNKNOWN);
+
+        assertUntouched();
+    }
+
+    @Test
+    @DisplayName("Toss에 연결할 수 없으면 실패하고 아무것도 바뀌지 않는다")
+    void connectionRefused_defers() {
+        toss.close();
+
+        assertCode(() -> internalService.expirePayment(10L), PaymentErrorCode.PAYMENT_STATUS_UNKNOWN);
+
+        assertUntouched();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"CANCEL,0", "PAYMENT,0", "PENDING,1"})
+    @DisplayName("mock 성공 콜백도 PENDING일 때만 결제를 완료한다")
+    void mockSuccess_onlyFromPending(PaymentState state, int events) {
+        payment.setState(state);
+
+        paymentService.paymentSuccessMock("key1");
+
+        verify(outboxRepository, times(events)).save(any());
+    }
+
+    private SettleResult cancel() {
+        PaymentRequest.Cancel request = new PaymentRequest.Cancel();
+        request.setOrderId(10L);
+        request.setCancelReason("reason");
+        return internalService.cancelPayment(request);
+    }
+
+    private void assertCompletedOnce() {
+        assertThat(payment.getState()).isEqualTo(PaymentState.PAYMENT);
+        verify(historyRepository).save(any());
+        ArgumentCaptor<OutboxEvent> event = ArgumentCaptor.forClass(OutboxEvent.class);
+        verify(outboxRepository).save(event.capture());
+        assertThat(event.getValue().getEventType()).isEqualTo(KafkaTopicConstant.PAYMENT_COMPLETED);
+        assertThat(event.getValue().getPayload()).contains("\"orderId\":10", "\"paymentId\":1");
+    }
+
+    private void assertUntouched() {
+        assertThat(payment.getState()).isEqualTo(PaymentState.PENDING);
+        verifyNoInteractions(historyRepository, outboxRepository);
+    }
+
+    private static void assertCode(org.assertj.core.api.ThrowableAssert.ThrowingCallable call, PaymentErrorCode code) {
+        assertThatThrownBy(call).isInstanceOfSatisfying(PaymentException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(code));
+    }
+
+    private static Payment payment(Long id, String key) {
+        Payment p = new Payment();
+        p.setPaymentId(id);
+        p.setOrderId(10L);
+        p.setUserId(1L);
+        p.setAmount(10000L);
+        p.setTossOrderId("order_10_x");
+        p.setPaymentKey(key);
+        p.setState(PaymentState.PENDING);
+        return p;
+    }
+}

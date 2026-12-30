@@ -125,6 +125,7 @@ public class Order extends BaseEntity {
     }
 
     public void updateState(OrderState state) {
+        validateNotCanceled();
         this.state = state;
     }
 
@@ -141,17 +142,16 @@ public class Order extends BaseEntity {
     }
 
     public void registerOrderInvoiceNumber(String invoiceNumber) {
+        validateNotCanceled();
         this.invoiceNumber = invoiceNumber;
         this.state = OrderState.SHIPPING;
     }
 
 
-    public static Order createOrder(Long userId, OrderCreateRequest request,
+    public static Order createOrder(Long userId, String orderNo, OrderCreateRequest request,
                                     List<ProductDto> products, BigDecimal couponPrice, AddressDto address) {
 
         final PriceInfo priceInfo = calculatePrice(request, products, couponPrice);
-
-        final String orderNo = generateOrderNo(OrderType.valueOf(request.getOrderType()));
 
         return Order.builder()
                 .userId(userId)
@@ -201,7 +201,7 @@ public class Order extends BaseEntity {
         return new PriceInfo(totalQuantity, totalAmount, shippingAmount, totalRealAmount);
     }
 
-    private static String generateOrderNo(OrderType orderType) {
+    public static String generateOrderNo(OrderType orderType) {
         String orderTypePrefix = switch (orderType) {
             case PREORDER -> OrderType.PREORDER.getPrefix();
             case RAFFLE -> OrderType.RAFFLE.getPrefix();
@@ -235,6 +235,12 @@ public class Order extends BaseEntity {
         if (!state.equals(OrderState.PENDING_PAYMENT)
                 && !state.equals(OrderState.COMPLETED)) {
             throw new OrderException(OrderErrorCode.ORDER_CANNOT_CANCEL_WHILE_SHIPPING, orderId);
+        }
+    }
+
+    private void validateNotCanceled() {
+        if (state == OrderState.CANCELED) {
+            throw new OrderException(OrderErrorCode.ORDER_CANCELED, orderId);
         }
     }
 

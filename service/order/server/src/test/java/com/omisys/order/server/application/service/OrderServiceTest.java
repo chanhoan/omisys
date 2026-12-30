@@ -33,77 +33,8 @@ class OrderServiceTest {
 
     @Mock private OrderRepository orderRepository;
     @Mock private UserClient userClient;
-    @Mock private PaymentClient paymentClient;
-    @Mock private ProductClient productClient;
-    @Mock private OrderProductRepository orderProductRepository;
 
     @InjectMocks private OrderService orderService;
-
-    @Test
-    @DisplayName("cancelOrder: 주문이 COMPLETED면 결제취소 + 재고롤백 + 상태전이 수행")
-    void cancelOrder_completed_triggers_payment_cancel() {
-        // given
-        long userId = 1L;
-        long orderId = 10L;
-
-        UserDto user = mock(UserDto.class);
-        when(userClient.getUser(userId)).thenReturn(user);
-
-        Order order = mock(Order.class);
-        when(order.getState()).thenReturn(OrderState.COMPLETED);
-
-        when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
-
-        OrderProduct op = mock(OrderProduct.class);
-        when(op.getProductId()).thenReturn("p1");
-        when(op.getQuantity()).thenReturn(2);
-        when(orderProductRepository.findByOrder(order)).thenReturn(List.of(op));
-
-        // when
-        Long result = orderService.cancelOrder(userId, orderId);
-
-        // then
-        assertThat(result).isEqualTo(orderId);
-
-        verify(userClient).createPointHistory(any());
-        verify(productClient).rollbackStock(Map.of("p1", 2));
-        verify(paymentClient).cancelPayment(any());
-
-        verify(order).cancel();
-    }
-
-    @Test
-    @DisplayName("cancelOrder: COMPLETED가 아니면 결제취소는 호출되지 않는다")
-    void cancelOrder_not_completed_does_not_cancel_payment() {
-        // given
-        long userId = 1L;
-        long orderId = 10L;
-
-        UserDto user = mock(UserDto.class);
-        when(userClient.getUser(userId)).thenReturn(user);
-
-        Order order = mock(Order.class);
-//        when(order.getOrderId()).thenReturn(orderId);
-//        when(order.getUserId()).thenReturn(userId);
-        when(order.getState()).thenReturn(OrderState.PENDING_PAYMENT);
-
-        when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
-
-        OrderProduct op = mock(OrderProduct.class);
-        when(op.getProductId()).thenReturn("p1");
-        when(op.getQuantity()).thenReturn(1);
-        when(orderProductRepository.findByOrder(order)).thenReturn(List.of(op));
-
-        // when
-        orderService.cancelOrder(userId, orderId);
-
-        // then
-        verify(paymentClient, never()).cancelPayment(any());
-        verify(productClient).rollbackStock(anyMap());
-
-        // 상태 전이는 동일하게 발생
-        verify(order).cancel();
-    }
 
     @Test
     @DisplayName("getAllOrder: state 파라미터 전달 시 OrderState로 변환되어 repository에 전달된다")

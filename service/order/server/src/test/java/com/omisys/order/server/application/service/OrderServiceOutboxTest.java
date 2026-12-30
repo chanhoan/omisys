@@ -59,7 +59,7 @@ class OrderServiceOutboxTest {
         Order order = mock(Order.class);
         when(order.getOrderId()).thenReturn(orderId);
         when(order.getUserId()).thenReturn(userId);
-        when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+        when(orderRepository.findByIdForUpdate(orderId)).thenReturn(Optional.of(order));
 
         OrderProduct op = mock(OrderProduct.class);
         when(op.getProductName()).thenReturn("테스트상품");
@@ -88,7 +88,7 @@ class OrderServiceOutboxTest {
         when(userClient.getUser(userId)).thenReturn(admin);
 
         Order order = mock(Order.class);
-        when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+        when(orderRepository.findByIdForUpdate(orderId)).thenReturn(Optional.of(order));
 
         orderService.updateOrderState(userId, orderId, "READY_FOR_SHIPMENT");
 

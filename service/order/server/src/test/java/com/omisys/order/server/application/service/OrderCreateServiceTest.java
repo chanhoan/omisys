@@ -16,11 +16,14 @@ import com.omisys.order.server.domain.repository.OrderProductRepository;
 import com.omisys.order.server.domain.repository.OrderRepository;
 import com.omisys.payment.payment_dto.dto.PaymentInternalDto;
 import com.omisys.product.product_dto.ProductDto;
+import com.omisys.product.product_dto.StockDto;
 import com.omisys.user_dto.infrastructure.AddressDto;
 import com.omisys.user_dto.infrastructure.UserDto;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -107,15 +110,19 @@ class OrderCreateServiceTest {
         inOrder.verify(userClient).getAddress(100L);
 
         inOrder.verify(productClient).getProductList(List.of(productIdStr));
-        inOrder.verify(productClient).updateStock(Map.of(productIdStr, 2));
+        ArgumentCaptor<StockDto.Reduce> stock = ArgumentCaptor.forClass(StockDto.Reduce.class);
+        inOrder.verify(productClient).updateStock(stock.capture());
+        assertThat(stock.getValue().getProductQuantities()).isEqualTo(Map.of(productIdStr, 2));
 
-        inOrder.verify(orderRepository).save(any(Order.class));
+        ArgumentCaptor<Order> savedOrder = ArgumentCaptor.forClass(Order.class);
+        inOrder.verify(orderRepository).save(savedOrder.capture());
+        assertThat(stock.getValue().getOrderNo()).isNotBlank().isEqualTo(savedOrder.getValue().getOrderNo());
         inOrder.verify(orderProductRepository).save(any());
 
         inOrder.verify(cartService).orderCartProduct(userId, Map.of(productIdStr, 2));
         inOrder.verify(paymentClient).payment(any(PaymentInternalDto.Create.class));
 
-        verify(orderRollbackService, never()).rollbackTransaction(anyLong(), anyMap(), anyList(), any());
+        verify(orderRollbackService, never()).rollbackTransaction(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -167,7 +174,7 @@ class OrderCreateServiceTest {
         verify(cartService, never()).orderCartProduct(anyLong(), anyMap());
         verify(paymentClient).payment(any(PaymentInternalDto.Create.class));
 
-        verify(orderRollbackService, never()).rollbackTransaction(anyLong(), anyMap(), anyList(), any());
+        verify(orderRollbackService, never()).rollbackTransaction(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -213,7 +220,7 @@ class OrderCreateServiceTest {
                         .isEqualTo(OrderErrorCode.SERVICE_UNAVAILABLE));
 
         verify(orderRollbackService).rollbackTransaction(
-                eq(userId), eq(Map.of(productIdStr, 1)), eq(List.of()), isNull());
+                eq(userId), startsWith("S"), eq(Map.of(productIdStr, 1)), eq(List.of()), isNull(), eq(1001L));
     }
 
     @Test
@@ -250,12 +257,12 @@ class OrderCreateServiceTest {
                 });
 
         verify(productClient, never()).getProductList(anyList());
-        verify(productClient, never()).updateStock(anyMap());
+        verify(productClient, never()).updateStock(any());
         verify(orderRepository, never()).save(any());
         verify(paymentClient, never()).payment(any());
 
         // 현재 구현이 catch에서 rollbackTransaction 호출한다면 여기서 호출되는 것이 정상
-        verify(orderRollbackService).rollbackTransaction(anyLong(), anyMap(), anyList(), any());
+        verify(orderRollbackService).rollbackTransaction(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -297,10 +304,10 @@ class OrderCreateServiceTest {
                             .isEqualTo(String.format(OrderErrorCode.INSUFFICIENT_STOCK.getMessage(), productId));
                 });
 
-        verify(productClient, never()).updateStock(anyMap());
+        verify(productClient, never()).updateStock(any());
         verify(paymentClient, never()).payment(any());
 
-        verify(orderRollbackService).rollbackTransaction(anyLong(), anyMap(), anyList(), any());
+        verify(orderRollbackService).rollbackTransaction(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -350,7 +357,7 @@ class OrderCreateServiceTest {
                 });
 
         verify(paymentClient, never()).payment(any());
-        verify(orderRollbackService).rollbackTransaction(eq(userId), anyMap(), anyList(), any());
+        verify(orderRollbackService).rollbackTransaction(eq(userId), any(), anyMap(), anyList(), any(), any());
     }
 
     @Test
@@ -404,7 +411,7 @@ class OrderCreateServiceTest {
         assertThat(response.orderId()).isEqualTo(777L);
         assertThat(response.checkoutUrl()).isEqualTo("https://checkout.toss/pay/coupon");
         verify(promotionClient).applyUserCoupon(userCouponId, userId, BigDecimal.valueOf(5000));
-        verify(orderRollbackService, never()).rollbackTransaction(eq(userId), anyMap(), anyList(), any());
+        verify(orderRollbackService, never()).rollbackTransaction(eq(userId), any(), anyMap(), anyList(), any(), any());
     }
 
     @Test
@@ -480,7 +487,7 @@ class OrderCreateServiceTest {
         assertThatThrownBy(() -> orderCreateService.createOrder(userId, request))
                 .isInstanceOf(CallNotPermittedException.class);
 
-        verify(orderRollbackService).rollbackTransaction(eq(userId), anyMap(), anyList(), any());
+        verify(orderRollbackService).rollbackTransaction(eq(userId), any(), anyMap(), anyList(), any(), any());
     }
 
     @Test
@@ -521,7 +528,67 @@ class OrderCreateServiceTest {
         assertThatThrownBy(() -> orderCreateService.createOrder(userId, request))
                 .isInstanceOf(OrderException.class);
 
-        verify(productClient).updateStock(anyMap());
-        verify(orderRollbackService).rollbackTransaction(eq(userId), anyMap(), anyList(), any());
+        verify(productClient).updateStock(any());
+        verify(orderRollbackService).rollbackTransaction(eq(userId), any(), anyMap(), anyList(), any(), any());
+    }
+
+    @Test
+    @DisplayName("createOrder 실패: 재고 차감 호출이 실패해도 늦은 차감을 막도록 같은 주문번호로 복구를 요청한다")
+    void createOrder_fail_stock_call_still_sends_rollback() {
+        // given
+        String productId = stubOrderable(5000);
+        doThrow(new OrderException(OrderErrorCode.SERVICE_UNAVAILABLE)).when(productClient).updateStock(any());
+
+        // when & then
+        assertThatThrownBy(() -> orderCreateService.createOrder(1L, standardOrder(productId, 0)))
+                .isInstanceOf(OrderException.class);
+
+        ArgumentCaptor<StockDto.Reduce> stock = ArgumentCaptor.forClass(StockDto.Reduce.class);
+        verify(productClient).updateStock(stock.capture());
+        verify(orderRollbackService).rollbackTransaction(eq(1L), eq(stock.getValue().getOrderNo()),
+                eq(Map.of(productId, 1)), eq(List.of()), isNull(), isNull());
+        assertThat(stock.getValue().getOrderNo()).isNotBlank();
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {8000, 9000}) // 상품 5000 + 배송비 3000
+    @DisplayName("createOrder 실패: 실결제 금액이 0원 이하면 포인트 사용·결제 전에 400으로 거절하고 보상한다")
+    void createOrder_fail_amount_not_positive(long point) {
+        // given
+        String productId = stubOrderable(5000);
+        lenient().when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // when & then
+        assertThatThrownBy(() -> orderCreateService.createOrder(1L, standardOrder(productId, point)))
+                .isInstanceOfSatisfying(OrderException.class, e -> {
+                    assertThat(e.getErrorCode()).isEqualTo(OrderErrorCode.ORDER_AMOUNT_NOT_POSITIVE);
+                    assertThat(e.getErrorCode().getStatus().value()).isEqualTo(400);
+                });
+
+        verify(userClient, never()).createPointHistory(any());
+        verifyNoInteractions(paymentClient);
+        verify(orderRollbackService).rollbackTransaction(eq(1L), startsWith("S"),
+                eq(Map.of(productId, 1)), eq(List.of()), isNull(), isNull());
+    }
+
+    private String stubOrderable(long price) {
+        UUID productId = UUID.randomUUID();
+        UserDto user = mock(UserDto.class);
+        lenient().when(user.getPoint()).thenReturn(BigDecimal.valueOf(100_000));
+        when(userClient.getUser(1L)).thenReturn(user);
+        AddressDto address = mock(AddressDto.class);
+        when(address.getUserId()).thenReturn(1L);
+        when(userClient.getAddress(100L)).thenReturn(address);
+        ProductDto product = mock(ProductDto.class);
+        when(product.getProductId()).thenReturn(productId);
+        when(product.getStock()).thenReturn(10);
+        lenient().when(product.getDiscountedPrice()).thenReturn(BigDecimal.valueOf(price));
+        when(productClient.getProductList(anyList())).thenReturn(List.of(product));
+        return productId.toString();
+    }
+
+    private OrderCreateRequest standardOrder(String productId, long point) {
+        return new OrderCreateRequest(OrderType.STANDARD.name(),
+                List.of(new OrderProductInfo(productId, 1, null)), BigDecimal.valueOf(point), 100L);
     }
 }

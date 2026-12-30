@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 
 import static com.omisys.user.exception.UserErrorCode.*;
 
@@ -34,6 +35,15 @@ public class PointHistoryInternalService {
         User user = findUserForUpdate(request.getUserId());
 
         log.info("Point History Type: {}", request.getType());
+
+        // 주문 취소가 재시도돼도 환불은 한 번만 적용한다. 사용자 행 잠금을 쥔 뒤에 확인해야 동시 요청도 막는다
+        if (PointHistoryType.from(request.getType()) == PointHistoryType.REFUND && request.getOrderId() != null) {
+            Optional<PointHistory> refunded = pointHistoryRepository.findFirstByUserIdAndOrderIdAndType(
+                    request.getUserId(), request.getOrderId(), PointHistoryType.REFUND);
+            if (refunded.isPresent()) {
+                return refunded.get().getId();
+            }
+        }
 
         switch (PointHistoryType.from(request.getType())) {
             case EARN:

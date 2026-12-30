@@ -5,6 +5,11 @@ spring:
   config:
     import: "configserver:"
 
+  task:
+    scheduling:
+      pool:
+        size: 2  # 결제 만료 작업이 외부 호출로 느려져도 Outbox 발행이 멈추지 않게 한다
+
   cloud:
     config:
       uri: ${CONFIG_SERVER_URI:http://config-server:8888}

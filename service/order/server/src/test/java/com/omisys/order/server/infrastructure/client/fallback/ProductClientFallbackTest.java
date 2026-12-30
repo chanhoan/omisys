@@ -2,6 +2,7 @@ package com.omisys.order.server.infrastructure.client.fallback;
 
 import com.omisys.order.server.exception.OrderErrorCode;
 import com.omisys.order.server.exception.OrderException;
+import com.omisys.product.product_dto.StockDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,17 +34,16 @@ class ProductClientFallbackTest {
     @Test
     @DisplayName("updateStock fallback - SERVICE_UNAVAILABLE 예외 발생")
     void updateStock_fallback_throwsServiceUnavailable() {
-        assertThatThrownBy(() -> fallback.updateStock(Map.of("p1", 1)))
+        assertThatThrownBy(() -> fallback.updateStock(new StockDto.Reduce("S1", Map.of("p1", 1))))
                 .isInstanceOf(OrderException.class)
                 .satisfies(ex -> assertThat(((OrderException) ex).getErrorCode())
                         .isEqualTo(OrderErrorCode.SERVICE_UNAVAILABLE));
     }
 
     @Test
-    @DisplayName("rollbackStock fallback - 보상 경로이므로 예외 없이 반환")
-    void rollbackStock_fallback_noException() {
-        // rollbackStock fallback은 보상 경로 — 예외 없이 로깅만 하고 반환해야 함
-        fallback.rollbackStock(Map.of("p1", 1));
-        // 예외가 발생하지 않으면 테스트 통과
+    @DisplayName("rollbackStock fallback - 재고 복구 실패를 숨기지 않고 예외 발생 (취소를 재시도할 수 있어야 한다)")
+    void rollbackStock_fallback_throwsServiceUnavailable() {
+        assertThatThrownBy(() -> fallback.rollbackStock(new StockDto.Rollback("S1", Map.of("p1", 1), true)))
+                .isInstanceOf(OrderException.class);
     }
 }

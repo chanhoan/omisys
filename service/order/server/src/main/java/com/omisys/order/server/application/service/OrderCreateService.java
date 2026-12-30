@@ -16,6 +16,7 @@ import com.omisys.order.server.infrastructure.client.PromotionClient;
 import com.omisys.order.server.infrastructure.client.UserClient;
 import com.omisys.payment.payment_dto.dto.PaymentInternalDto;
 import com.omisys.product.product_dto.ProductDto;
+import com.omisys.product.product_dto.StockDto;
 import com.omisys.user_dto.infrastructure.AddressDto;
 import com.omisys.user_dto.infrastructure.PointHistoryDto;
 import com.omisys.user_dto.infrastructure.UserDto;
@@ -56,6 +57,8 @@ public class OrderCreateService {
         Map<String, Integer> deductedProductsQuantities = new HashMap<>();
         List<Long> usedCoupons = new ArrayList<>();
         Long pointHistoryId = null;
+        String orderNo = null;
+        Long paymentOrderId = null;
 
         try {
             UserDto user = userClient.getUser(userId);
@@ -71,8 +74,10 @@ public class OrderCreateService {
             validateUseCoupon(request, products);
             validateProductStock(products, productQuantities);
 
-            productClient.updateStock(productQuantities);
+            orderNo = generateUniqueOrderNo(OrderType.valueOf(request.getOrderType()));
+            // 호출이 실패로 끝나도 차감은 뒤늦게 적용될 수 있어, 호출 전에 보상 대상으로 등록한다
             deductedProductsQuantities = productQuantities;
+            productClient.updateStock(new StockDto.Reduce(orderNo, productQuantities));
 
             Map<String, BigDecimal> productPrices = new HashMap<>();
             Map<String, String> productNames = new HashMap<>();
@@ -94,7 +99,11 @@ public class OrderCreateService {
                 }
             }
 
-            Order order = createUniqueOrder(userId, request, products, couponPrice, address);
+            Order order = Order.createOrder(userId, orderNo, request, products, couponPrice, address);
+            // 결제 요청에 싣는 원 단위 금액으로 판정한다
+            if (order.getTotalRealAmount().longValue() <= 0) {
+                throw new OrderException(OrderErrorCode.ORDER_AMOUNT_NOT_POSITIVE);
+            }
             Long savedOrderId = orderRepository.save(order).getOrderId();
 
             if (request.getPointPrice() != null
@@ -117,11 +126,13 @@ public class OrderCreateService {
                 cartService.orderCartProduct(userId, productQuantities);
             }
 
+            paymentOrderId = savedOrderId;
             String checkoutUrl = payment(userId, order, user.getEmail());
             return OrderCreateResponse.of(savedOrderId, checkoutUrl);
 
         } catch (RuntimeException e) {
-            orderRollbackService.rollbackTransaction(userId, deductedProductsQuantities, usedCoupons, pointHistoryId);
+            orderRollbackService.rollbackTransaction(
+                    userId, orderNo, deductedProductsQuantities, usedCoupons, pointHistoryId, paymentOrderId);
             throw e;
         }
     }
@@ -143,26 +154,21 @@ public class OrderCreateService {
         return created.getCheckoutUrl();
     }
 
-    private Order createUniqueOrder(
-            Long userId,
-            OrderCreateRequest request,
-            List<ProductDto> products,
-            BigDecimal couponPrice,
-            AddressDto address) {
-        Order order;
+    private String generateUniqueOrderNo(OrderType orderType) {
+        String orderNo;
         int attempts = 0;
         final int maxAttempts = 10;
 
         do {
-            order = Order.createOrder(userId, request, products, couponPrice, address);
+            orderNo = Order.generateOrderNo(orderType);
             attempts++;
-        } while (isDuplicateOrderNo(order.getOrderNo()) && attempts < maxAttempts);
+        } while (isDuplicateOrderNo(orderNo) && attempts < maxAttempts);
 
         if (attempts >= maxAttempts) {
-            throw new OrderException(OrderErrorCode.ORDER_NO_GENERATION_FAILED, order.getOrderNo());
+            throw new OrderException(OrderErrorCode.ORDER_NO_GENERATION_FAILED, orderNo);
         }
 
-        return order;
+        return orderNo;
     }
 
     private boolean isDuplicateOrderNo(String orderNo) {

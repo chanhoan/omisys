@@ -1,6 +1,7 @@
 package com.omisys.user.domain.repository;
 
 import com.omisys.user.domain.model.PointHistory;
+import com.omisys.user.domain.model.vo.PointHistoryType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
@@ -15,6 +16,8 @@ public interface PointHistoryRepository {
     Page<PointHistory> findAllByUserId(Long userId, Pageable pageable);
 
     Optional<PointHistory> findById(Long pointHistoryId);
+
+    Optional<PointHistory> findFirstByUserIdAndOrderIdAndType(Long userId, Long orderId, PointHistoryType type);
 
     void rollback(PointHistory pointHistory);
 

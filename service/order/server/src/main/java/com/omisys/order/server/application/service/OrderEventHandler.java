@@ -36,9 +36,19 @@ public class OrderEventHandler {
 
             if (success) {
                 log.info("===== Payment complete event success =====");
-                Order order = orderService.validateOrderExists(paymentCompletedEvent.getOrderId());
+                Order order = orderService.lockOrder(paymentCompletedEvent.getOrderId());
+                if (order.getState() == OrderState.CANCELED) {
+                    log.warn("취소된 주문이 결제되어 환불한다. orderId={}", paymentCompletedEvent.getOrderId());
+                    orderService.refundPayment(paymentCompletedEvent.getOrderId());
+                    return;
+                }
+                if (order.getState() != OrderState.PENDING_PAYMENT) {
+                    log.info("이미 처리된 결제 이벤트. orderId={} state={}",
+                            paymentCompletedEvent.getOrderId(), order.getState());
+                    return;
+                }
                 order.complete();
-                order.setPaymentId(paymentCompletedEvent.getOrderId());
+                order.setPaymentId(paymentCompletedEvent.getPaymentId());
                 saveCompletedOutboxEvent(order, paymentCompletedEvent.getUserId());
             } else {
                 log.info("===== Payment complete event fail =====");

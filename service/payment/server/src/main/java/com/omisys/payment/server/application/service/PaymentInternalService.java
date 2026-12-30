@@ -7,6 +7,8 @@ import com.omisys.payment.server.domain.repository.PaymentHistoryRepository;
 import com.omisys.payment.server.domain.repository.PaymentRepository;
 import com.omisys.payment.server.exception.PaymentErrorCode;
 import com.omisys.payment.server.exception.PaymentException;
+import com.omisys.payment.payment_dto.dto.PaymentInternalDto.SettleResult;
+import com.omisys.payment.server.infrastructure.client.TossStatusClient;
 import com.omisys.payment.server.presentation.request.PaymentRequest;
 import com.omisys.payment.server.presentation.response.PaymentResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +20,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
@@ -43,14 +47,20 @@ public class PaymentInternalService {
     private final PaymentRepository paymentRepository;
     private final PaymentHistoryRepository paymentHistoryRepository;
     private final RestTemplate restTemplate;
+    private final PaymentService paymentService;
+    private final TossStatusClient tossStatusClient;
 
     public PaymentInternalService(
             PaymentRepository paymentRepository,
             PaymentHistoryRepository paymentHistoryRepository,
-            RestTemplateBuilder restTemplateBuilder) {
+            RestTemplateBuilder restTemplateBuilder,
+            PaymentService paymentService,
+            TossStatusClient tossStatusClient) {
         this.paymentRepository = paymentRepository;
         this.paymentHistoryRepository = paymentHistoryRepository;
         this.restTemplate = restTemplateBuilder.build();
+        this.paymentService = paymentService;
+        this.tossStatusClient = tossStatusClient;
     }
 
     public String createPayment(PaymentRequest.Create request) {
@@ -93,16 +103,69 @@ public class PaymentInternalService {
     }
 
     @Transactional
-    public void cancelPayment(PaymentRequest.Cancel request) {
-        Payment payment = paymentRepository.findByOrderId(request.getOrderId())
-                .orElseThrow(() -> new PaymentException(PaymentErrorCode.PAYMENT_NOT_FOUND));
+    public SettleResult cancelPayment(PaymentRequest.Cancel request) {
+        List<Payment> payments = paymentRepository.findAllByOrderIdForUpdate(request.getOrderId());
+        if (payments.isEmpty()) {
+            return SettleResult.NOT_FOUND;
+        }
 
+        SettleResult result = SettleResult.UNPAID;
+        for (Payment payment : payments) {
+            if (payment.getState() == PaymentState.PENDING && !tossStatusClient.isPaid(payment.getPaymentKey())) {
+                closeUnpaid(payment);
+                continue;
+            }
+            if (payment.getState() != PaymentState.CANCEL) {
+                refund(payment, request.getCancelReason());
+            }
+            result = SettleResult.CANCELED;
+        }
+        return result;
+    }
+
+    /** 결제되지 않은 주문의 결제를 닫는다. Toss에서 이미 승인된 결제는 취소하지 않고 결제 완료로 맞춘다. */
+    @Transactional
+    public SettleResult expirePayment(Long orderId) {
+        List<Payment> payments = paymentRepository.findAllByOrderIdForUpdate(orderId);
+        if (payments.isEmpty()) {
+            return SettleResult.NOT_FOUND;
+        }
+
+        boolean paid = false;
+        boolean canceled = false;
+        for (Payment payment : payments) {
+            switch (payment.getState()) {
+                case PAYMENT -> paid = true;
+                case CANCEL -> canceled = true;
+                case PENDING -> {
+                    if (tossStatusClient.isPaid(payment.getPaymentKey())) {
+                        paymentService.completePayment(payment);
+                        paid = true;
+                    } else {
+                        closeUnpaid(payment);
+                    }
+                }
+                default -> throw new PaymentException(PaymentErrorCode.PAYMENT_STATUS_UNKNOWN);
+            }
+        }
+        if (paid) {
+            return SettleResult.PAID;
+        }
+        return canceled ? SettleResult.CANCELED : SettleResult.UNPAID;
+    }
+
+    // Toss 세션은 열려 있어도, 뒤늦은 성공 콜백은 paymentSuccess가 승인 전에 이 상태를 보고 거절한다
+    private void closeUnpaid(Payment payment) {
+        payment.setState(PaymentState.CANCEL);
+    }
+
+    private void refund(Payment payment, String cancelReason) {
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setBasicAuth(originalKey, "");
 
             PaymentRequest.Cancel body = new PaymentRequest.Cancel();
-            body.setCancelReason(request.getCancelReason());
+            body.setCancelReason(cancelReason);
 
             HttpEntity<PaymentRequest.Cancel> entity = new HttpEntity<>(body, headers);
 
@@ -112,16 +175,19 @@ public class PaymentInternalService {
                     entity,
                     Object.class
             );
-
-            PaymentHistory history = PaymentHistory.cancel(payment, request.getCancelReason());
-            paymentHistoryRepository.save(history);
-
-            payment.setState(PaymentState.CANCEL);
-            paymentRepository.save(payment);
-        } catch (Exception e) {
-            log.error(e.getMessage());
+        } catch (HttpClientErrorException e) {
+            // Toss는 환불했지만 우리 커밋이 실패했던 결제의 재시도다
+            if (!e.getResponseBodyAsString().contains("\"ALREADY_CANCELED_PAYMENT\"")) {
+                log.error("Toss 환불 거절: orderId={}", payment.getOrderId(), e);
+                throw new PaymentException(PaymentErrorCode.INVALID_PARAMETER);
+            }
+        } catch (RestClientException e) {
+            log.error("Toss 환불 실패: orderId={}", payment.getOrderId(), e);
             throw new PaymentException(PaymentErrorCode.INVALID_PARAMETER);
         }
+
+        paymentHistoryRepository.save(PaymentHistory.cancel(payment, cancelReason));
+        payment.setState(PaymentState.CANCEL);
     }
 
     public PaymentResponse.Get getPaymentAndHistoryByOrderId(Long orderId) {
