@@ -16,6 +16,7 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.cors.reactive.CorsUtils;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -74,16 +75,22 @@ public class JwtAuthenticationFilter implements GlobalFilter {
             return exchange.getResponse().setComplete();
         }
 
-        try {
-            JwtClaim claims = authService.verifyToken(token.get());
-            log.debug("토큰 검증 성공: userId={}", claims.getUserId());
-            ServerWebExchange mutated = addUserClaimsToHeaders(exchange, claims);
-            return chain.filter(mutated);
-        } catch (Exception e) {
-            log.warn("토큰 검증 실패: path={}, reason={}", path, e.getMessage());
-            exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
-            return exchange.getResponse().setComplete();
-        }
+        // 검증은 블로킹 Feign 호출이라 이벤트 루프에서 실행할 수 없다. onErrorResume 은 검증 실패만 받도록 chain 앞에 둔다.
+        ServerWebExchange stripped = exchange;
+        return Mono.fromCallable(() -> authenticate(stripped, token.get()))
+                .subscribeOn(Schedulers.boundedElastic())
+                .onErrorResume(Exception.class, e -> {
+                    log.warn("토큰 검증 실패: path={}, reason={}", path, e.getMessage());
+                    stripped.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+                    return stripped.getResponse().setComplete().then(Mono.empty());
+                })
+                .flatMap(chain::filter);
+    }
+
+    private ServerWebExchange authenticate(ServerWebExchange exchange, String token) {
+        JwtClaim claims = authService.verifyToken(token);
+        log.debug("토큰 검증 성공: userId={}", claims.getUserId());
+        return addUserClaimsToHeaders(exchange, claims);
     }
 
     private Optional<String> extractToken(ServerWebExchange exchange) {

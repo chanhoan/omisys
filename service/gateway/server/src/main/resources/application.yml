@@ -1,3 +1,9 @@
+# Tomcat 에서 쓰던 한도를 Netty 에서도 유지한다. 지정하지 않으면 URL 은 4KB 까지, 유휴 연결은 무제한이다.
+server:
+  netty:
+    max-initial-line-length: 8KB
+    idle-timeout: 60s
+
 spring:
   application:
     name: gateway
