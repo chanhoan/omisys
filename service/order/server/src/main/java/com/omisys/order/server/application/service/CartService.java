@@ -57,8 +57,10 @@ public class CartService {
 
     public List<CartProductResponse> getCart(Long userId) {
         String redisKey = createRedisKey(userId);
-        validateUserCartExists(redisKey);
         Map<String, Integer> productQuantities = cartOps.entries(redisKey);
+        if (productQuantities.isEmpty()) {
+            return List.of();
+        }
 
         List<ProductDto> products = productClient.getProductList(
                 productQuantities.keySet().stream().toList());
