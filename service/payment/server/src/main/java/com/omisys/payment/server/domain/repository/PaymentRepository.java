@@ -16,8 +16,9 @@ public interface PaymentRepository extends JpaRepository<Payment, Long>, Payment
 
     List<Payment> findAllByOrderId(Long orderId);
 
-    // order_id·payment_key에는 인덱스가 없어 그 조건으로 잠그면 InnoDB가 훑은 행을 모두 잠근다.
-    // id를 먼저 찾고 기본키로 잠가 Toss 호출 동안 다른 결제를 막지 않는다
+    // order_id·payment_key 조회는 인덱스를 타지만, 잠글 때는 id를 먼저 찾아 기본키로만 잠근다.
+    // Toss 호출 동안 잠금이 유지되므로, 보조 인덱스 레코드·간격(REPEATABLE READ)이나
+    // 인덱스를 타지 않을 때 훑은 행까지 잠겨 다른 결제를 막는 일이 없게 한다
     default Optional<Payment> findByPaymentKeyForUpdate(String paymentKey) {
         return lockAll(findIdsByPaymentKey(paymentKey)).stream().findFirst();
     }

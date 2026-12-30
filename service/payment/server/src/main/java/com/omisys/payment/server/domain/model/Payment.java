@@ -8,6 +8,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import lombok.AccessLevel;
@@ -23,7 +24,11 @@ import lombok.Setter;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-@Table(name = "p_payment")
+@Table(name = "p_payment",
+        indexes = {
+                @Index(name = "idx_p_payment_payment_key", columnList = "payment_key"),
+                @Index(name = "idx_p_payment_order_id", columnList = "order_id")
+        })
 public class Payment {
 
     @Id
