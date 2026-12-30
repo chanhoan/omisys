@@ -21,7 +21,7 @@ const target = new SharedArray('target', () => {
 const STEPS = { browse: [50, 100, 200, 400, 600], order: [5, 10, 20, 40, 80] };
 const REQUESTS = {
   browse: ['list', 'detail', 'search'],
-  order: ['order', 'pay'],
+  order: ['cart', 'order', 'pay'],
   coupon: ['coupon'],
   preorder: ['preorder'],
 };
@@ -100,16 +100,27 @@ export function browse() {
 
 export function order() {
   const user = users[exec.scenario.iterationInTest % users.length];
+  const productId = pick(target.products);
+
+  // 주문 서비스는 서버 장바구니에 같은 수량으로 담긴 상품만 받는다.
+  const cart = http.post(`${BASE}/api/carts/products`, JSON.stringify({ productId, quantity: 1 }), params('cart', user));
+  record(cart, cart.status === 200);
+  if (cart.status !== 200) return;
+
   const body = JSON.stringify({
     orderType: 'STANDARD',
     pointPrice: 0,
     addressId: user.addressId,
-    orderProductInfos: [{ productId: pick(target.products), quantity: 1 }],
+    orderProductInfos: [{ productId, quantity: 1 }],
   });
   const res = http.post(`${BASE}/api/orders`, body, params('order', user));
   const checkoutUrl = res.status === 200 ? res.json('data.checkoutUrl') : null;
   record(res, Boolean(checkoutUrl));
-  if (!checkoutUrl) return;
+  if (!checkoutUrl) {
+    // 남겨 두면 다음에 같은 상품을 담을 때 수량이 2가 되어 주문이 연쇄로 거절된다.
+    http.del(`${BASE}/api/carts/products/${productId}`, null, params('cleanup', user));
+    return;
+  }
 
   const paid = http.get(`${BASE}/payments/success?paymentKey=${checkoutUrl.split('paymentKey=')[1]}`, params('pay'));
   record(paid, paid.status === 302);
