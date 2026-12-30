@@ -1,0 +1,24 @@
+{
+	admin off
+}
+
+# 예: https://15-164-53-199.sslip.io (끝에 / 를 붙이지 않는다)
+{$PUBLIC_BASE_URL} {
+	encode gzip
+
+	# 토스가 브라우저를 돌려보내는 두 경로만 게이트웨이로 직접 보낸다.
+	@paymentReturn {
+		method GET
+		path /payments/success /payments/fail
+	}
+	handle @paymentReturn {
+		reverse_proxy gateway-service:19091 {
+			header_up -X-User-Claims
+		}
+	}
+
+	# /api/** 도 web 의 프록시를 거친다. 허용한 헤더만 넘겨 X-User-Claims 위조를 막는다.
+	handle {
+		reverse_proxy web:3000
+	}
+}

@@ -63,7 +63,14 @@ jobs:
           tags: ghcr.io/chanhoan/omisys-payment-service:latest
           build-args: FILE_DIRECTORY=service/payment/server
 
+      - name: Check EC2 is running
+        id: ec2
+        uses: ./.github/actions/check-ec2
+        with:
+          host: ${{ secrets.EC2_HOST }}
+
       - name: Copy docker-compose.yml to EC2
+        if: steps.ec2.outputs.running == 'true'
         uses: appleboy/scp-action@v1
         with:
           host: ${{ secrets.EC2_HOST }}
@@ -73,6 +80,7 @@ jobs:
           target: /opt/omisys/
 
       - name: Deploy to EC2
+        if: steps.ec2.outputs.running == 'true'
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.EC2_HOST }}
