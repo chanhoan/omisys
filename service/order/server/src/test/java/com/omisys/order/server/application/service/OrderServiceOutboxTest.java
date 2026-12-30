@@ -44,6 +44,8 @@ class OrderServiceOutboxTest {
     @Mock private PromotionClient promotionClient;
     @Spy private ObjectMapper objectMapper = new ObjectMapper();
 
+    @Mock private PreOrderSlotService preOrderSlotService;
+
     @InjectMocks private OrderService orderService;
 
     @Test

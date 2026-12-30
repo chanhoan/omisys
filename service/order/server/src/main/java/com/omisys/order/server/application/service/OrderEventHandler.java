@@ -1,6 +1,7 @@
 package com.omisys.order.server.application.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.omisys.common.domain.entity.KafkaTopicConstant;
 import com.omisys.order.order_dto.dto.NotificationOrderDto;
@@ -54,6 +55,26 @@ public class OrderEventHandler {
                 log.info("===== Payment complete event fail =====");
                 orderService.cancelOrder(paymentCompletedEvent.getUserId(),
                         paymentCompletedEvent.getOrderId());
+            }
+        } catch (Exception e) {
+            log.error(e.getMessage(), e);
+            throw new OrderException(OrderErrorCode.EVENT_PROCESSING_FAILED);
+        }
+    }
+
+    /** 같은 토픽에 주문 서비스가 직접 발행한 이벤트는 상태가 한글 설명이라 여기서 걸러진다. */
+    // 주문 이벤트는 타입 헤더 없는 JSON, 배송 이벤트는 JSON 문자열로 한 번 더 감싼 값이라 원문으로 받아 직접 푼다
+    @KafkaListener(topics = KafkaTopicConstant.ORDER_STATUS_CHANGED, groupId = "order-delivery-status-group",
+            properties = "value.deserializer=org.apache.kafka.common.serialization.StringDeserializer")
+    public void handleDeliveryStatusEvent(String event) {
+        try {
+            JsonNode body = objectMapper.readTree(event);
+            NotificationOrderDto delivery = objectMapper.readValue(
+                    body.isTextual() ? body.textValue() : event, NotificationOrderDto.class);
+            if (OrderState.SHIPPING.name().equals(delivery.getOrderState())) {
+                orderService.applyDeliveryState(delivery.getOrderId(), OrderState.SHIPPING);
+            } else if (OrderState.DELIVERED.name().equals(delivery.getOrderState())) {
+                orderService.applyDeliveryState(delivery.getOrderId(), OrderState.DELIVERED);
             }
         } catch (Exception e) {
             log.error(e.getMessage(), e);

@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
@@ -140,8 +141,9 @@ class JwtAuthenticationFilterTest {
 
     @Test
     void publicPath_위조된_X_USER_CLAIMS는_제거된다() {
-        for (String path : List.of("/api/events", "/api/auth/sign-out")) {
-            assertThat(forwardedClaims(MockServerHttpRequest.post(path)
+        for (HttpMethod method : List.of(HttpMethod.GET, HttpMethod.POST)) {
+            String path = method == HttpMethod.GET ? "/api/events" : "/api/auth/sign-out";
+            assertThat(forwardedClaims(MockServerHttpRequest.method(method, path)
                     .header(X_USER_CLAIMS, "forged"))).isNull();
         }
     }
@@ -169,7 +171,7 @@ class JwtAuthenticationFilterTest {
 
     @Test
     void 대소문자가_다른_위조헤더도_제거된다() {
-        assertThat(forwardedClaims(MockServerHttpRequest.post("/api/events")
+        assertThat(forwardedClaims(MockServerHttpRequest.get("/api/events")
                 .header("x-user-claims", "forged")
                 .header("X-USER-CLAIMS", "forged2"))).isNull();
     }

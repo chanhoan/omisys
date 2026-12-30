@@ -2,9 +2,11 @@ package com.omisys.product.application.preorder;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.omisys.common.domain.entity.KafkaTopicConstant;
 import com.omisys.order.order_dto.dto.OrderCreateRequest;
 import com.omisys.order.order_dto.dto.OrderProductInfo;
+import com.omisys.order.order_dto.dto.PreOrderReservationDto;
 import com.omisys.product.domain.model.outbox.OutboxEvent;
 import com.omisys.product.domain.repository.jpa.OutboxEventRepository;
 import com.omisys.product.infrastructure.utils.PreOrderRedisDto;
@@ -14,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -30,8 +33,11 @@ public class PreOrderFacadeService {
      */
     @Transactional
     public void preOrder(long preOrderId, long addressId, long userId) {
-        PreOrderRedisDto cachedData = preOrderLockService.reservation(preOrderId, userId);
-        OrderCreateRequest request = toDto(cachedData.productId(), addressId);
+        String reservationId = UUID.randomUUID().toString();
+        PreOrderRedisDto cachedData = preOrderLockService.reservation(preOrderId, userId, reservationId);
+        ObjectNode request = objectMapper.valueToTree(toDto(cachedData.productId(), addressId));
+        request.setAll((ObjectNode) objectMapper.valueToTree(
+                new PreOrderReservationDto(reservationId, preOrderId, userId)));
         outboxEventRepository.save(OutboxEvent.pending(
                 "PreOrder",
                 String.valueOf(preOrderId),

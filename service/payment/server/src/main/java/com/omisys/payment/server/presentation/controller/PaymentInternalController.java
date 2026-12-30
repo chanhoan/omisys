@@ -20,6 +20,11 @@ public class PaymentInternalController {
         return new PaymentInternalDto.Created(checkoutUrl);
     }
 
+    @PostMapping("/checkout")
+    public PaymentInternalDto.Checkout checkout(@RequestBody PaymentRequest.Create createRequest) {
+        return paymentInternalService.checkout(createRequest);
+    }
+
     @PostMapping("/cancel")
     public PaymentInternalDto.SettleResult cancelPayment(@RequestBody PaymentRequest.Cancel cancelRequest) {
         return paymentInternalService.cancelPayment(cancelRequest);

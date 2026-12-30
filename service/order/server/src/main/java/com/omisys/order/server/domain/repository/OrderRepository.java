@@ -1,5 +1,6 @@
 package com.omisys.order.server.domain.repository;
 
+import com.omisys.order.server.domain.model.vo.OrderState;
 import com.omisys.order.server.domain.model.vo.OrderType;
 import com.omisys.order.server.domain.model.Order;
 import jakarta.persistence.LockModeType;
@@ -19,7 +20,8 @@ public interface OrderRepository extends JpaRepository<Order, Long>, OrderReposi
 
     boolean existsByOrderNo(String orderNo);
 
-    boolean existsByUserIdAndTypeAndOrderProducts_ProductId(Long userId, OrderType type, String productId);
+    boolean existsByUserIdAndTypeAndStateNotAndOrderProducts_ProductId(
+            Long userId, OrderType type, OrderState state, String productId);
 
     @Query("SELECT o FROM Order o LEFT JOIN FETCH o.orderProducts WHERE o.orderId = :orderId")
     Optional<Order> findById(Long orderId);

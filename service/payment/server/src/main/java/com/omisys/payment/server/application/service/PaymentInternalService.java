@@ -7,6 +7,7 @@ import com.omisys.payment.server.domain.repository.PaymentHistoryRepository;
 import com.omisys.payment.server.domain.repository.PaymentRepository;
 import com.omisys.payment.server.exception.PaymentErrorCode;
 import com.omisys.payment.server.exception.PaymentException;
+import com.omisys.payment.payment_dto.dto.PaymentInternalDto.Checkout;
 import com.omisys.payment.payment_dto.dto.PaymentInternalDto.SettleResult;
 import com.omisys.payment.server.infrastructure.client.TossStatusClient;
 import com.omisys.payment.server.presentation.request.PaymentRequest;
@@ -19,11 +20,13 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -98,11 +101,58 @@ public class PaymentInternalService {
         }
     }
 
+    /**
+     * 결제 대기 주문의 결제창을 다시 연다. 승인할 수 있는(PENDING) 결제 행은 주문당 하나만 남긴다.
+     * 나머지는 FAILED로 닫혀 paymentSuccess가 승인 전에 거절한다.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Checkout checkout(PaymentRequest.Create request) {
+        List<Payment> payments = paymentRepository.findAllByOrderIdForUpdate(request.getOrderId());
+        if (payments.isEmpty()) {
+            // 잠글 행이 없으면 동시 요청이 세션을 두 개 만들 수 있다. 주문은 결제 행이 저장된 뒤에만 커밋된다
+            throw new PaymentException(PaymentErrorCode.PAYMENT_NOT_FOUND);
+        }
+
+        boolean payable = true;
+        Payment open = null;
+        String checkoutUrl = null;
+        for (Payment payment : payments) {
+            switch (payment.getState()) {
+                case FAILED -> { }
+                case PENDING -> {
+                    TossStatusClient.Session session = tossStatusClient.find(payment.getPaymentKey());
+                    if (session.paid()) {
+                        paymentService.completePayment(payment);
+                        payable = false;
+                    } else if (session.checkoutUrl() == null) {
+                        payment.setState(PaymentState.FAILED);
+                    } else {
+                        if (open != null) {
+                            open.setState(PaymentState.FAILED);
+                        }
+                        open = payment;
+                        checkoutUrl = session.checkoutUrl();
+                    }
+                }
+                // CANCEL은 취소가 시작된 주문이다. 포인트·재고가 이미 풀렸을 수 있어 다시 결제받지 않는다
+                default -> payable = false;
+            }
+        }
+
+        if (!payable) {
+            if (open != null) {
+                open.setState(PaymentState.FAILED);
+            }
+            return new Checkout(false, null);
+        }
+        return new Checkout(true, open != null ? checkoutUrl : createPayment(request));
+    }
+
     private String parseCheckoutUrl(Object checkout) {
         return checkout.toString().replace("{url=", "").replace("}", "");
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public SettleResult cancelPayment(PaymentRequest.Cancel request) {
         List<Payment> payments = paymentRepository.findAllByOrderIdForUpdate(request.getOrderId());
         if (payments.isEmpty()) {
@@ -111,6 +161,9 @@ public class PaymentInternalService {
 
         SettleResult result = SettleResult.UNPAID;
         for (Payment payment : payments) {
+            if (payment.getState() == PaymentState.FAILED) {
+                continue;
+            }
             if (payment.getState() == PaymentState.PENDING && !tossStatusClient.isPaid(payment.getPaymentKey())) {
                 closeUnpaid(payment);
                 continue;
@@ -124,7 +177,7 @@ public class PaymentInternalService {
     }
 
     /** 결제되지 않은 주문의 결제를 닫는다. Toss에서 이미 승인된 결제는 취소하지 않고 결제 완료로 맞춘다. */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public SettleResult expirePayment(Long orderId) {
         List<Payment> payments = paymentRepository.findAllByOrderIdForUpdate(orderId);
         if (payments.isEmpty()) {
@@ -137,6 +190,7 @@ public class PaymentInternalService {
             switch (payment.getState()) {
                 case PAYMENT -> paid = true;
                 case CANCEL -> canceled = true;
+                case FAILED -> { }
                 case PENDING -> {
                     if (tossStatusClient.isPaid(payment.getPaymentKey())) {
                         paymentService.completePayment(payment);
@@ -191,7 +245,10 @@ public class PaymentInternalService {
     }
 
     public PaymentResponse.Get getPaymentAndHistoryByOrderId(Long orderId) {
-        Payment payment = paymentRepository.findByOrderId(orderId)
+        Payment payment = paymentRepository.findAllByOrderId(orderId).stream()
+                .max(Comparator.comparing((Payment p) -> p.getState() == PaymentState.PAYMENT)
+                        .thenComparing(p -> p.getState() != PaymentState.FAILED)
+                        .thenComparing(Payment::getPaymentId))
                 .orElseThrow(() -> new PaymentException(PaymentErrorCode.PAYMENT_NOT_FOUND));
 
         List<PaymentHistory> histories = paymentHistoryRepository.findByPayment_PaymentId(payment.getPaymentId());

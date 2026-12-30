@@ -1,15 +1,23 @@
 package com.omisys.order.server.infrastructure.configuration;
 
+import com.omisys.common.domain.entity.KafkaTopicConstant;
 import lombok.RequiredArgsConstructor;
+import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.TopicPartition;
+import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.ConsumerFactory;
+import org.springframework.kafka.core.KafkaOperations;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.support.ExponentialBackOffWithMaxRetries;
+import org.springframework.util.backoff.FixedBackOff;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @Configuration
 @RequiredArgsConstructor
@@ -24,7 +32,13 @@ public class KafkaErrorHandlerConfig {
      */
     @Bean
     public DefaultErrorHandler defaultErrorHandler() {
-        var recoverer = new DeadLetterPublishingRecoverer(kafkaTemplate,
+        // 역직렬화에 실패한 레코드의 값은 byte[]다. String 직렬화기로 보내면 DLT 발행이 실패해 같은 레코드를 끝없이 되풀이한다
+        var bytesTemplate = new KafkaTemplate<>(kafkaTemplate.getProducerFactory(),
+                Map.of(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class));
+        Map<Class<?>, KafkaOperations<?, ?>> templates = new LinkedHashMap<>();
+        templates.put(byte[].class, bytesTemplate);
+        templates.put(Object.class, kafkaTemplate);
+        var recoverer = new DeadLetterPublishingRecoverer(templates,
                 (record, ex) -> new TopicPartition(record.topic() + ".DLT", record.partition()));
 
         var backOff = new ExponentialBackOffWithMaxRetries(3);
@@ -32,7 +46,11 @@ public class KafkaErrorHandlerConfig {
         backOff.setMultiplier(2.0);
         backOff.setMaxInterval(10_000L);
 
-        return new DefaultErrorHandler(recoverer, backOff);
+        var handler = new DefaultErrorHandler(recoverer, backOff);
+        // 슬롯 반환은 여기서 포기하면 다시 처리할 곳이 없으므로 성공할 때까지 재시도한다
+        handler.setBackOffFunction((record, ex) -> KafkaTopicConstant.PROCESS_PREORDER_DLT.equals(record.topic())
+                ? new FixedBackOff(5_000L, FixedBackOff.UNLIMITED_ATTEMPTS) : null);
+        return handler;
     }
 
     /**

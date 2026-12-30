@@ -129,6 +129,25 @@ public class Order extends BaseEntity {
         this.state = state;
     }
 
+    /** 배송 진행을 앞으로만 반영한다. 중복·역순 이벤트와 취소·확정된 주문은 그대로 둔다. */
+    public void advanceDelivery(OrderState deliveryState) {
+        // 배송은 결제 뒤에만 생기므로 결제 완료 이벤트가 아직 반영되지 않은 것이다. 재시도하게 한다
+        if (state == OrderState.PENDING_PAYMENT) {
+            throw new OrderException(OrderErrorCode.EVENT_PROCESSING_FAILED);
+        }
+        // OrderState는 진행 순서대로 선언돼 있고 CANCELED가 마지막이다
+        if (state.compareTo(deliveryState) < 0) {
+            state = deliveryState;
+        }
+    }
+
+    public void confirmPurchase() {
+        if (state != OrderState.DELIVERED) {
+            throw new OrderException(OrderErrorCode.ORDER_NOT_DELIVERED, orderId);
+        }
+        state = OrderState.PURCHASE_CONFIRMED;
+    }
+
     public void delete() {
         isDeleted = true;
     }
@@ -227,6 +246,13 @@ public class Order extends BaseEntity {
     public void validateOrderPermission(UserDto user) {
         if (!this.userId.equals(user.getUserId()) && user.getRole()
                 .equals(UserRole.ROLE_USER.name())) {
+            throw new OrderException(OrderErrorCode.ORDER_PERMISSION_DENIED);
+        }
+    }
+
+    /** 관리자도 대신할 수 없는 동작에 쓴다. */
+    public void validateOwner(Long userId) {
+        if (!this.userId.equals(userId)) {
             throw new OrderException(OrderErrorCode.ORDER_PERMISSION_DENIED);
         }
     }

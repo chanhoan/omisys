@@ -2,6 +2,7 @@ package com.omisys.payment.server.application.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.omisys.common.domain.entity.KafkaTopicConstant;
+import com.omisys.payment.payment_dto.dto.PaymentInternalDto.Checkout;
 import com.omisys.payment.payment_dto.dto.PaymentInternalDto.SettleResult;
 import com.omisys.payment.server.application.service.FakeToss.Reply;
 import com.omisys.payment.server.domain.model.Payment;
@@ -245,6 +246,165 @@ class PaymentSettlementTest {
         assertThat(internalService.expirePayment(11L)).isEqualTo(SettleResult.NOT_FOUND);
     }
 
+    @Test
+    @DisplayName("결제창을 다시 연 주문도 결제된 적이 없으면 만료·취소 결과는 UNPAID다")
+    void settle_afterReissue_isUnpaid() {
+        Payment reissued = payment(2L, "key2");
+        for (PaymentState last : List.of(PaymentState.PENDING, PaymentState.FAILED)) {
+            payment.setState(PaymentState.FAILED);
+            when(paymentRepository.findAllByOrderIdForUpdate(10L)).thenReturn(List.of(payment, reissued));
+            reissued.setState(last);
+            assertThat(internalService.expirePayment(10L)).isEqualTo(SettleResult.UNPAID);
+            reissued.setState(last);
+            assertThat(cancel()).isEqualTo(SettleResult.UNPAID);
+        }
+        assertThat(payment.getState()).isEqualTo(PaymentState.FAILED);
+        assertThat(toss.calls).containsOnly("lookup");
+    }
+
+    // ── checkout (결제창 다시 열기) ───────────────────────────────────────────────
+
+    @Test
+    @DisplayName("checkout: 아직 쓸 수 있는 세션은 새로 만들지 않고 그대로 돌려준다")
+    void checkout_ready_isReused() {
+        toss.lookup = Reply.ready("https://toss/old");
+
+        assertCheckout(checkout(), "https://toss/old");
+
+        assertThat(toss.calls).containsExactly("lookup");
+        assertUntouched();
+    }
+
+    static Stream<Reply> deadSessions() {
+        return Stream.of(Reply.status("EXPIRED"), Reply.status("ABORTED"), Reply.status("CANCELED"),
+                Reply.error(404, "NOT_FOUND_PAYMENT"),
+                // 주소를 모르는 세션은 열어 줄 수 없으니 우리 쪽에서 닫고 새로 만든다
+                Reply.status("READY"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("deadSessions")
+    @DisplayName("checkout: 쓸 수 없는 세션은 닫고 새 세션을 만든다")
+    void checkout_deadSession_createsNew(Reply reply) {
+        toss.lookup = reply;
+
+        assertCheckout(checkout(), "https://toss/new");
+
+        assertThat(payment.getState()).isEqualTo(PaymentState.FAILED);
+        assertCode(() -> paymentService.paymentSuccess("key1"), PaymentErrorCode.PAYMENT_NOT_PAYABLE);
+        ArgumentCaptor<Payment> created = ArgumentCaptor.forClass(Payment.class);
+        verify(paymentRepository).save(created.capture());
+        assertThat(created.getValue().getPaymentKey()).isEqualTo("new-key");
+        assertThat(created.getValue().getState()).isEqualTo(PaymentState.PENDING);
+        assertThat(created.getValue().getOrderId()).isEqualTo(10L);
+        assertThat(created.getValue().getAmount()).isEqualTo(10000L);
+    }
+
+    @Test
+    @DisplayName("checkout: 닫힌 세션만 있으면 Toss 조회 없이 새 세션을 만든다")
+    void checkout_onlyClosedRows_createsNew() {
+        payment.setState(PaymentState.FAILED);
+
+        assertCheckout(checkout(), "https://toss/new");
+
+        assertThat(toss.calls).containsExactly("create");
+    }
+
+    @Test
+    @DisplayName("checkout: Toss에서 이미 결제됐으면 결제 완료로 맞추고 새 세션을 만들지 않는다")
+    void checkout_paidAtToss_settles() {
+        toss.lookup = Reply.status("DONE");
+
+        assertThat(checkout().isPayable()).isFalse();
+
+        assertCompletedOnce();
+        assertThat(toss.calls).containsExactly("lookup");
+    }
+
+    @Test
+    @DisplayName("checkout: 결제된 행이 하나라도 있으면 나머지 세션을 닫고 결제할 수 없다고 답한다")
+    void checkout_anyRowPaid_closesOthers() {
+        Payment paid = payment(2L, "key2");
+        paid.setState(PaymentState.PAYMENT);
+        when(paymentRepository.findAllByOrderIdForUpdate(10L)).thenReturn(List.of(payment, paid));
+        toss.lookup = Reply.ready("https://toss/old");
+
+        assertThat(checkout().isPayable()).isFalse();
+        assertThat(checkout().getCheckoutUrl()).isNull();
+
+        assertThat(payment.getState()).isEqualTo(PaymentState.FAILED);
+        assertThat(paid.getState()).isEqualTo(PaymentState.PAYMENT);
+        assertThat(toss.calls).doesNotContain("create");
+    }
+
+    @Test
+    @DisplayName("checkout: 취소가 시작돼 결제가 CANCEL인 주문은 포인트·재고가 이미 풀렸을 수 있어 다시 결제받지 않는다")
+    void checkout_cancelStarted_isNotPayable() {
+        payment.setState(PaymentState.CANCEL);
+
+        assertThat(checkout().isPayable()).isFalse();
+
+        assertThat(toss.calls).isEmpty();
+        verify(paymentRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("checkout: 열린 세션이 여러 개면 하나만 남긴다")
+    void checkout_severalReady_keepsOne() {
+        Payment second = payment(2L, "key2");
+        when(paymentRepository.findAllByOrderIdForUpdate(10L)).thenReturn(List.of(payment, second));
+        toss.lookupByKey.put("key1", Reply.ready("https://toss/1"));
+        toss.lookupByKey.put("key2", Reply.ready("https://toss/2"));
+
+        String url = checkout().getCheckoutUrl();
+
+        assertThat(url).isEqualTo("https://toss/2");
+        assertThat(payment.getState()).isEqualTo(PaymentState.FAILED);
+        assertThat(second.getState()).isEqualTo(PaymentState.PENDING);
+        assertThat(toss.calls).doesNotContain("create");
+    }
+
+    @ParameterizedTest
+    @MethodSource("undetermined")
+    @DisplayName("checkout: Toss 상태가 불확실하면 새 세션을 만들지 않고 실패한다")
+    void checkout_undetermined_fails(Reply reply) {
+        toss.lookup = reply;
+
+        assertCode(this::checkout, PaymentErrorCode.PAYMENT_STATUS_UNKNOWN);
+
+        assertUntouched();
+        assertThat(toss.calls).containsOnly("lookup");
+    }
+
+    @Test
+    @DisplayName("checkout: 새 세션 생성이 실패하면 예외로 끝나고, 결제 행이 없는 주문은 거절한다")
+    void checkout_createFails_orNoRow() {
+        toss.lookup = Reply.status("EXPIRED");
+        toss.create = Reply.error(500, "FAILED_PAYMENT_INTERNAL_SYSTEM_PROCESSING");
+        assertThatThrownBy(this::checkout).isInstanceOf(PaymentException.class);
+
+        when(paymentRepository.findAllByOrderIdForUpdate(10L)).thenReturn(List.of());
+        assertCode(this::checkout, PaymentErrorCode.PAYMENT_NOT_FOUND);
+        verify(paymentRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("결제 조회: 결제 행이 여럿이면 결제된 행, 없으면 가장 최근 세션을 보여준다")
+    void getPayment_severalRows() {
+        Payment second = payment(2L, "key2");
+        when(paymentRepository.findAllByOrderId(10L)).thenReturn(List.of(payment, second));
+
+        payment.setState(PaymentState.FAILED);
+        assertThat(internalService.getPaymentAndHistoryByOrderId(10L).getPaymentId()).isEqualTo(2L);
+
+        payment.setState(PaymentState.PAYMENT);
+        assertThat(internalService.getPaymentAndHistoryByOrderId(10L).getPaymentId()).isEqualTo(1L);
+
+        payment.setState(PaymentState.CANCEL);
+        second.setState(PaymentState.FAILED);
+        assertThat(internalService.getPaymentAndHistoryByOrderId(10L).getPaymentId()).isEqualTo(1L);
+    }
+
     // ── 상태를 확정할 수 없으면 아무것도 바꾸지 않는다 ───────────────────────────────
 
     static Stream<Reply> undetermined() {
@@ -307,6 +467,20 @@ class PaymentSettlementTest {
         paymentService.paymentSuccessMock("key1");
 
         verify(outboxRepository, times(events)).save(any());
+    }
+
+    private Checkout checkout() {
+        PaymentRequest.Create request = new PaymentRequest.Create();
+        request.setUserId(1L);
+        request.setOrderId(10L);
+        request.setOrderName("O-10");
+        request.setAmount(10000L);
+        return internalService.checkout(request);
+    }
+
+    private static void assertCheckout(Checkout checkout, String url) {
+        assertThat(checkout.isPayable()).isTrue();
+        assertThat(checkout.getCheckoutUrl()).isEqualTo(url);
     }
 
     private SettleResult cancel() {

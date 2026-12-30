@@ -2,6 +2,7 @@ package com.omisys.product.application.preorder;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.omisys.common.domain.entity.KafkaTopicConstant;
+import com.omisys.order.order_dto.dto.PreOrderReservationDto;
 import com.omisys.product.domain.model.outbox.OutboxEvent;
 import com.omisys.product.domain.model.outbox.OutboxStatus;
 import com.omisys.product.domain.repository.jpa.OutboxEventRepository;
@@ -13,6 +14,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
+import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 
 import java.time.LocalDateTime;
 
@@ -48,7 +51,7 @@ class PreOrderFacadeServiceTest {
                 LocalDateTime.now().minusDays(1),
                 LocalDateTime.now().plusDays(1)
         );
-        when(preOrderLockService.reservation(preOrderId, userId)).thenReturn(cached);
+        when(preOrderLockService.reservation(eq(preOrderId), eq(userId), anyString())).thenReturn(cached);
 
         // when
         preOrderFacadeService.preOrder(preOrderId, addressId, userId);
@@ -76,7 +79,7 @@ class PreOrderFacadeServiceTest {
                 preOrderId, "product-uuid-string", 100,
                 LocalDateTime.now().minusDays(1), LocalDateTime.now().plusDays(1)
         );
-        when(preOrderLockService.reservation(preOrderId, userId)).thenReturn(cached);
+        when(preOrderLockService.reservation(eq(preOrderId), eq(userId), anyString())).thenReturn(cached);
 
         // when
         preOrderFacadeService.preOrder(preOrderId, addressId, userId);
@@ -88,6 +91,11 @@ class PreOrderFacadeServiceTest {
         String payload = captor.getValue().getPayload();
         assertThat(payload).contains("PREORDER");
         assertThat(payload).contains("product-uuid-string");
+        // 주문이 실패·취소되면 이 값으로 슬롯을 돌려받는다
+        ArgumentCaptor<String> reservationId = ArgumentCaptor.forClass(String.class);
+        verify(preOrderLockService).reservation(eq(preOrderId), eq(userId), reservationId.capture());
+        assertThat(Jackson2ObjectMapperBuilder.json().build().readValue(payload, PreOrderReservationDto.class))
+                .isEqualTo(new PreOrderReservationDto(reservationId.getValue(), preOrderId, userId));
     }
 
     @Test
@@ -102,7 +110,7 @@ class PreOrderFacadeServiceTest {
                 preOrderId, "product-uuid-string", 100,
                 LocalDateTime.now().minusDays(1), LocalDateTime.now().plusDays(1)
         );
-        when(preOrderLockService.reservation(preOrderId, userId)).thenReturn(cached);
+        when(preOrderLockService.reservation(eq(preOrderId), eq(userId), anyString())).thenReturn(cached);
 
         // when & then — KafkaTemplate 주입 없이도 예외 없이 동작해야 함
         preOrderFacadeService.preOrder(preOrderId, addressId, userId);
