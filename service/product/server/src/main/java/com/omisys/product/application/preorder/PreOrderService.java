@@ -38,10 +38,12 @@ public class PreOrderService {
         preOrderRepository.save(preOrder);
     }
 
-    @CacheEvict(cacheNames = "preOrder", key = "#request.preOrderId()")
+    @CacheEvict(cacheNames = "preOrder", key = "#request.preOrderId")
     public void updatePreOrder(PreOrderRequest.Update request) {
         PreOrder preOrder = getPreOrderByPreOrderId(request.getPreOrderId());
-        if (!Objects.equals(preOrder.getPreOrderId(), request.getPreOrderId())) {
+        // 예약이 진행되면 재고가 줄어드므로, 상품이나 수량을 바꿀 때만 재고를 다시 확인한다.
+        if (!Objects.equals(preOrder.getProductId(), request.getProductId())
+                || !Objects.equals(preOrder.getAvailableQuantity(), request.getAvailableQuantity())) {
             Product product = getProductByProductId(request.getProductId());
             validateStock(product.getStock(), request.getAvailableQuantity());
         }

@@ -38,12 +38,16 @@ public class RefreshTokenService {
         return tokenValue;
     }
 
-    public RefreshToken rotateRefreshToken(String oldTokenValue) {
-        RefreshToken existing = refreshTokenRepository.findByTokenValue(oldTokenValue)
+    public RefreshToken getRefreshToken(String tokenValue) {
+        return refreshTokenRepository.findByTokenValue(tokenValue)
                 .orElseThrow(() -> {
-                    log.warn("[RT-REUSE] 존재하지 않는 RT 사용 시도: {}", oldTokenValue);
+                    log.warn("[RT-REUSE] 존재하지 않는 RT 사용 시도: {}", tokenValue);
                     return new AuthException(AuthErrorCode.REFRESH_TOKEN_REUSE_DETECTED);
                 });
+    }
+
+    public RefreshToken rotateRefreshToken(String oldTokenValue) {
+        RefreshToken existing = getRefreshToken(oldTokenValue);
 
         String newTokenValue = UUID.randomUUID().toString();
         RefreshToken newToken = new RefreshToken(

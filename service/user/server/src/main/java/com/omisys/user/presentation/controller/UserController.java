@@ -21,7 +21,7 @@ public class UserController {
     private final UserService userService;
 
     @PostMapping("/sign-up")
-    public ApiResponse<Void> signUp(@RequestBody UserRequest.Create request) {
+    public ApiResponse<Void> signUp(@RequestBody @Valid UserRequest.Create request) {
         userService.createUser(request);
         return ApiResponse.created(null);
     }
