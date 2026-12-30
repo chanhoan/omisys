@@ -7,10 +7,19 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 LATENCY_SECONDS = float(os.environ.get("TOSS_MOCK_LATENCY_MS", "100")) / 1000
+STATUSES = {}  # paymentKey -> 결제 상태
 
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+
+    def do_GET(self):
+        time.sleep(LATENCY_SECONDS)
+        key = self.path.removeprefix("/v1/payments/")
+        if key in STATUSES:
+            self.reply(200, {"paymentKey": key, "status": STATUSES[key]})
+        else:
+            self.reply(404, {"code": "NOT_FOUND_PAYMENT"})
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length") or 0)
@@ -19,13 +28,17 @@ class Handler(BaseHTTPRequestHandler):
 
         if self.path == "/v1/payments":
             key = "mock_" + uuid.uuid4().hex
+            STATUSES[key] = "READY"
             # payment 는 checkout 을 문자열로 바꿔 "{url=...}" 만 벗겨 낸다. url 외의 필드를 넣으면 깨진다.
             url = "http://toss-mock/checkout?paymentKey=" + key
             self.reply(200, {"paymentKey": key, "checkout": {"url": url}})
         elif self.path == "/v1/payments/confirm":
+            STATUSES[body.get("paymentKey")] = "DONE"
             self.reply(200, {"paymentKey": body.get("paymentKey"), "status": "DONE"})
         elif self.path.startswith("/v1/payments/") and self.path.endswith("/cancel"):
-            self.reply(200, {"paymentKey": self.path.split("/")[3], "status": "CANCELED"})
+            key = self.path.split("/")[3]
+            STATUSES[key] = "CANCELED"
+            self.reply(200, {"paymentKey": key, "status": "CANCELED"})
         else:
             self.reply(404, {"code": "NOT_FOUND"})
 
