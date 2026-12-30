@@ -37,6 +37,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(
                         authorize ->
                                 authorize
+                                        .requestMatchers("/actuator/health", "/actuator/prometheus")
+                                        .permitAll()
                                         .requestMatchers("/internal/**")
                                         .permitAll()
                                         .requestMatchers("/api/products/search/**")

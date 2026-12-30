@@ -36,7 +36,8 @@ public class PaymentService {
     @Value("${TOSS_SECRET_KEY}")
     private String originalKey;
 
-    private final String tossPaymentUrl = "https://api.tosspayments.com/v1/payments";
+    @Value("${toss.base-url:https://api.tosspayments.com}/v1/payments")
+    private String tossPaymentUrl;
 
     private final PaymentRepository paymentRepository;
     private final PaymentHistoryRepository paymentHistoryRepository;

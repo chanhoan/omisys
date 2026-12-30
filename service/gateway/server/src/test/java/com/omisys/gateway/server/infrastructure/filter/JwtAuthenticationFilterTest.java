@@ -7,13 +7,16 @@ import com.omisys.gateway.server.application.AuthService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 
 import java.net.URLDecoder;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static com.omisys.common.domain.jwt.JwtGlobalConstant.AUTHORIZATION;
 import static com.omisys.common.domain.jwt.JwtGlobalConstant.BEARER_PREFIX;
@@ -133,5 +136,51 @@ class JwtAuthenticationFilterTest {
         assertThat(exchange.getResponse().getStatusCode()).isNull();
 
         verify(authService, times(1)).verifyToken("valid");
+    }
+
+    @Test
+    void publicPath_위조된_X_USER_CLAIMS는_제거된다() {
+        for (String path : List.of("/api/events", "/api/auth/sign-out")) {
+            assertThat(forwardedClaims(MockServerHttpRequest.post(path)
+                    .header(X_USER_CLAIMS, "forged"))).isNull();
+        }
+    }
+
+    @Test
+    void preflight_위조된_X_USER_CLAIMS는_제거된다() {
+        assertThat(forwardedClaims(MockServerHttpRequest.options("http://localhost/api/orders")
+                .header(HttpHeaders.ORIGIN, "http://evil.example")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET")
+                .header(X_USER_CLAIMS, "forged"))).isNull();
+    }
+
+    @Test
+    void protectedPath_검증된_claims만_한개_전달된다() throws Exception {
+        JwtClaim claim = new JwtClaim(1L, "chanhoan", "ROLE_USER");
+        when(authService.verifyToken("valid")).thenReturn(claim);
+
+        List<String> claims = forwardedClaims(MockServerHttpRequest.get("/api/orders")
+                .header(AUTHORIZATION, BEARER_PREFIX + "valid")
+                .header(X_USER_CLAIMS, "forged", "forged2"));
+
+        assertThat(claims).containsExactly(
+                URLEncoder.encode(objectMapper.writeValueAsString(claim), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void 대소문자가_다른_위조헤더도_제거된다() {
+        assertThat(forwardedClaims(MockServerHttpRequest.post("/api/events")
+                .header("x-user-claims", "forged")
+                .header("X-USER-CLAIMS", "forged2"))).isNull();
+    }
+
+    private List<String> forwardedClaims(MockServerHttpRequest.BaseBuilder<?> request) {
+        AtomicReference<HttpHeaders> forwarded = new AtomicReference<>();
+        var chain = new CapturingGatewayFilterChain(ex -> forwarded.set(ex.getRequest().getHeaders()));
+
+        filter.filter(MockServerWebExchange.from(request.build()), chain).block();
+
+        assertThat(chain.isCalled()).isTrue();
+        return forwarded.get().get(X_USER_CLAIMS);
     }
 }

@@ -48,6 +48,11 @@ public class JwtAuthenticationFilter implements GlobalFilter {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+        // 클라이언트가 보낸 claims 는 public/preflight 경로에서도 하위 서비스에 닿으면 안 되므로 가장 먼저 지운다.
+        exchange = exchange.mutate()
+                .request(request -> request.headers(headers -> headers.remove(X_USER_CLAIMS)))
+                .build();
+
         // Origin/Access-Control-Request-Method 헤더는 non-browser 클라이언트가 위조 가능하므로
         // 이 bypass는 게이트웨이 단독으로는 인증을 보장하지 않는다. 각 다운스트림 서비스가
         // X-User-Claims 헤더 부재 시 자체 SecurityConfig로 401/403을 반환하는 defense-in-depth에 의존한다.

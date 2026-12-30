@@ -37,7 +37,8 @@ public class PaymentInternalService {
     @Value("${PAYMENT.FAIL_URL}")
     private String FAIL_URL;
 
-    private final String tossPaymentsUrl = "https://api.tosspayments.com/v1/payments";
+    @Value("${toss.base-url:https://api.tosspayments.com}/v1/payments")
+    private String tossPaymentsUrl;
 
     private final PaymentRepository paymentRepository;
     private final PaymentHistoryRepository paymentHistoryRepository;
