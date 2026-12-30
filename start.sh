@@ -9,6 +9,12 @@ err()  { echo "[$(date '+%Y-%m-%d %H:%M:%S')] ERROR: $*" | tee -a "$LOG"; }
 
 cd "$COMPOSE_DIR"
 
+# 부하 측정 때만 LOADTEST=1 ./start.sh 로 실행한다. 모니터링과 측정용 override 가 함께 켜진다.
+APP_COMPOSE=(docker compose)
+if [ "${LOADTEST:-0}" = "1" ]; then
+  APP_COMPOSE=(docker compose -f docker-compose.yml -f docker-compose-loadtest.yml)
+fi
+
 log "=== omisys startup begin ==="
 
 # 1. 인프라 스택 기동
@@ -28,7 +34,7 @@ log "Waiting for Elasticsearch..."
 ELASTIC_PW=$(grep '^ELASTIC_PASSWORD=' "$COMPOSE_DIR/.env" | cut -d= -f2)
 ES_READY=false
 for i in $(seq 1 60); do
-  if docker exec omisys-es01-1 curl -sk https://localhost:9200 \
+  if docker exec omisys-es01-1 curl -sf http://localhost:9200 \
        -u "elastic:${ELASTIC_PW}" > /dev/null 2>&1; then
     log "Elasticsearch ready (attempt $i)."
     ES_READY=true
@@ -41,25 +47,14 @@ if [ "$ES_READY" = false ]; then
   err "Elasticsearch not ready after 5 minutes. Services needing ES may fail."
 fi
 
-# 3. ES 서버 인증서 fingerprint 추출 및 .env 업데이트
-log "Extracting ES fingerprint..."
-FINGERPRINT=$(docker exec omisys-es01-1 bash -c \
-  "openssl x509 -noout -fingerprint -sha256 \
-   -in /usr/share/elasticsearch/config/certs/es01/es01.crt \
-   | cut -d= -f2" 2>/dev/null)
-
-if [ -z "$FINGERPRINT" ]; then
-  warn "Could not extract ES fingerprint. Using existing value in .env."
-else
-  sed -i "s|ELASTIC_FINGERPRINT=.*|ELASTIC_FINGERPRINT=${FINGERPRINT}|" "$COMPOSE_DIR/.env"
-  log "Updated ELASTIC_FINGERPRINT=${FINGERPRINT}"
-fi
+# 3. ES 는 평문 HTTP 다. 지문이 남아 있으면 product · search 가 HTTPS 로 붙어 실패하므로 비운다.
+sed -i "s|^ELASTIC_FINGERPRINT=.*|ELASTIC_FINGERPRINT=|" "$COMPOSE_DIR/.env"
 
 # 4. Kafka 헬스체크 대기 (최대 3분)
 log "Waiting for Kafka..."
 KAFKA_READY=false
 for i in $(seq 1 36); do
-  if docker exec kafka kafka-topics.sh --bootstrap-server kafka:9092 --list > /dev/null 2>&1; then
+  if docker exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list > /dev/null 2>&1; then
     log "Kafka ready (attempt $i)."
     KAFKA_READY=true
     break
@@ -73,12 +68,12 @@ fi
 
 # 5. 앱 서비스 스택 기동
 log "Pulling app stack images..."
-if ! docker compose pull; then
+if ! "${APP_COMPOSE[@]}" pull; then
   warn "Could not pull every application image. Starting with locally cached images."
 fi
 
 log "Starting app stack..."
-if ! docker compose up -d; then
+if ! "${APP_COMPOSE[@]}" up -d; then
   err "App stack failed to start cleanly. Containers with restart:always will self-heal."
 fi
 log "App stack started."
@@ -115,10 +110,10 @@ if [ "$EUREKA_READY" = false ]; then
   warn "Eureka Server not ready after 5 minutes. App services will retry automatically."
 fi
 
-# 8. 모니터링 스택 기동
-if [ -f "$COMPOSE_DIR/docker-compose-monitoring.yml" ]; then
+# 8. 모니터링 스택 기동 (LOADTEST=1 일 때만)
+if [ "${LOADTEST:-0}" = "1" ]; then
   log "Starting monitoring stack..."
-  if ! docker compose -f docker-compose-monitoring.yml up -d; then
+  if ! docker compose -f docker-compose-monitoring.yml --profile loadtest up -d; then
     warn "Monitoring stack failed to start cleanly."
   else
     log "Monitoring stack started."

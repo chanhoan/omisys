@@ -1,0 +1,17 @@
+# 부하 측정용 override. LOADTEST=1 ./start.sh 가 docker-compose.yml 위에 겹쳐 쓴다.
+# 이 파일 없이 띄우면 payment 는 실제 토스 주소를 그대로 쓴다.
+services:
+  payment-service:
+    environment:
+      TOSS_BASE_URL: http://toss-mock:8080
+
+  toss-mock:
+    image: python:3.12-alpine
+    container_name: toss-mock
+    restart: on-failure
+    command: ["python", "/app/toss-mock.py"]
+    volumes:
+      - ./loadtest/toss-mock.py:/app/toss-mock.py:ro
+    mem_limit: 256m
+    networks:
+      - omisys-network

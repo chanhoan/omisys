@@ -51,7 +51,7 @@ OMISYS_DEP_HOST=ubuntu@1.2.3.4
 |---|---|---|
 | 개발 (기본) | `docker compose -f docker-compose-dep.yml up -d` | 1.95GB |
 | 개발 + 검색 | `docker compose -f docker-compose-dep.yml --profile search up -d` | 3.55GB |
-| 부하테스트 | `... --profile search --profile loadtest up -d` + 앱 compose | 8.75GB |
+| 부하테스트 | `LOADTEST=1 ./start.sh` (서버에서) | 8.75GB |
 
 - **기본(1.95GB)**: 통합 MySQL 0.9 + Redis 0.25 + Kafka 0.8. 대부분의 서비스 개발은 여기서 끝난다.
 - **`search`(3.55GB)**: Elasticsearch(`setup` + `es01`)가 추가된다. **product · search 서비스를 로컬에서 띄울 때는 이 프로파일이 필요하다.** 그 외 서비스 작업에는 불필요하다.
