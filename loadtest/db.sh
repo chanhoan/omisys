@@ -60,7 +60,7 @@ SELECT status, COUNT(*) AS order_outbox FROM $ORDER.order_outbox_events GROUP BY
 SQL
 }
 
-# DB 를 되돌리면 쿠폰·사전예약 번호가 재사용된다. Redis 참여자 집합과 Kafka 잔여 메시지도 함께 비워야 한다.
+# DB 를 되돌리면 쿠폰·사전예약 번호가 재사용된다. Redis 참여자 집합과 Kafka 메시지도 함께 비워야 한다.
 restore() {
   local dump="$1" apps
   gzip -t "$dump"
@@ -70,12 +70,9 @@ restore() {
   for cache in cart:6379 product:6380 coupon:6381 gateway:6382; do
     docker exec "${cache%:*}-cache" redis-cli -p "${cache#*:}" FLUSHALL
   done
-  local reset=(docker exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092)
-  for _ in $(seq 1 12); do
-    "${reset[@]}" --describe --all-groups --state 2>/dev/null | grep -qE 'Stable|Rebalance' || break
-    sleep 5
-  done
-  "${reset[@]}" --all-groups --all-topics --reset-offsets --to-latest --execute
+  # 위치만 옮기면 복원 뒤 처음 붙는 컨슈머 그룹이 남은 메시지를 처음부터 읽는다. 토픽째 지우고 앱이 다시 만들게 한다
+  docker exec kafka sh -c '/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list --exclude-internal |
+    while read -r topic; do /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic "$topic" </dev/null; done'
   docker start $apps >/dev/null
   echo "복원 완료. 서비스가 모두 뜬 뒤 seed.py 를 실행한다."
 }
