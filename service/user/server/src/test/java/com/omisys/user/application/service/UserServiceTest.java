@@ -1,5 +1,8 @@
 package com.omisys.user.application.service;
 
+import org.springframework.dao.DataIntegrityViolationException;
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 import com.omisys.user.domain.model.Tier;
 import com.omisys.user.domain.model.User;
 import com.omisys.user.domain.model.vo.UserRole;
@@ -240,5 +243,54 @@ class UserServiceTest {
                 });
 
         verify(user, never()).updateRole(any());
+    }
+
+    @Test
+    @DisplayName("createUser 실패: email 중복이면 USER_CONFLICT 예외")
+    void createUser_fail_duplicate_email() {
+        lenient().when(userRepository.existsByEmail("dup@omisys.com")).thenReturn(true);
+        lenient().when(tierRepository.findByName("아이언")).thenReturn(Optional.of(mock(Tier.class)));
+
+        assertConflict(new UserRequest.Create("user3", "Password1!", "dup@omisys.com", "nick"));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("createUser 실패: 동시 가입으로 unique 제약에 걸려도 USER_CONFLICT")
+    void createUser_concurrentDuplicate_conflict() {
+        when(tierRepository.findByName("아이언")).thenReturn(Optional.of(mock(Tier.class)));
+        when(userRepository.save(any(User.class))).thenThrow(new DataIntegrityViolationException("insert failed",
+                new SQLIntegrityConstraintViolationException(
+                        "Duplicate entry 'user4' for key 'p_user.uk_p_user_username'")));
+
+        assertConflict(new UserRequest.Create("user4", "Password1!", "user4@omisys.com", "nick"));
+    }
+
+    @Test
+    @DisplayName("createUser: unique 제약이 아닌 무결성 오류는 409로 바꾸지 않는다")
+    void createUser_otherIntegrityViolation_rethrown() {
+        when(tierRepository.findByName("아이언")).thenReturn(Optional.of(mock(Tier.class)));
+        DataIntegrityViolationException failure = new DataIntegrityViolationException("insert failed",
+                new SQLException("Data too long for column 'nickname' at row 1"));
+        when(userRepository.save(any(User.class))).thenThrow(failure);
+
+        assertThatThrownBy(() -> userService.createUser(
+                new UserRequest.Create("user5", "Password1!", "user5@omisys.com", "nick")))
+                .isSameAs(failure);
+    }
+
+    @Test
+    @DisplayName("p_user 의 username/email unique 제약 이름은 마이그레이션 SQL과 같다")
+    void user_declaresNamedUniqueConstraints() {
+        assertThat(User.class.getAnnotation(jakarta.persistence.Table.class).uniqueConstraints())
+                .extracting(constraint -> constraint.name() + ":" + String.join(",", constraint.columnNames()))
+                .containsExactlyInAnyOrder("uk_p_user_username:username", "uk_p_user_email:email");
+    }
+
+    private void assertConflict(UserRequest.Create request) {
+        assertThatThrownBy(() -> userService.createUser(request))
+                .isInstanceOf(UserException.class)
+                .satisfies(ex -> assertThat(((UserException) ex).getErrorCode())
+                        .isEqualTo(UserErrorCode.USER_CONFLICT));
     }
 }
