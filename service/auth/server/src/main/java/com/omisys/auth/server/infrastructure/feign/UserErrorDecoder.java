@@ -9,6 +9,9 @@ public class UserErrorDecoder implements ErrorDecoder {
 
     @Override
     public Exception decode(String s, Response response) {
+        if (response.status() == 404) {
+            return new AuthException(AuthErrorCode.SIGN_IN_FAIL);
+        }
         return new AuthException(AuthErrorCode.INTERNAL_SERVER_ERROR);
     }
 }

@@ -14,4 +14,8 @@ public interface UserCouponRepository {
 
     UserCoupon findByUserIdAndCouponId(Long userId, Long couponId);
 
+    UserCoupon findByUserIdAndCouponIdForUpdate(Long userId, Long couponId);
+
+    boolean existsByUserIdAndCouponId(Long userId, Long couponId);
+
 }

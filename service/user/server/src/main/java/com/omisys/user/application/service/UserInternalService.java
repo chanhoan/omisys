@@ -23,6 +23,7 @@ public class UserInternalService {
 
         User user = userRepository
                 .findByUsername(username)
+                .filter(UserInternalService::isActive)
                 .orElseThrow(() -> new UserException(USER_NOT_FOUND));
 
         return toDto(user);
@@ -33,6 +34,7 @@ public class UserInternalService {
 
         User user = userRepository
                 .findByEmail(email)
+                .filter(UserInternalService::isActive)
                 .orElseThrow(() -> new UserException(USER_NOT_FOUND));
 
         return toDto(user);
@@ -58,6 +60,11 @@ public class UserInternalService {
                         device.getDeviceId(), device.getPlatform().name(), device.getPushToken()))
                 .toList();
         return new UserNotificationInfoResponse(user.getEmail(), devices);
+    }
+
+    // 탈퇴 계정은 없는 계정과 똑같이 취급한다. isDeleted null 은 활성이다.
+    private static boolean isActive(User user) {
+        return !Boolean.TRUE.equals(user.getIsDeleted());
     }
 
     private UserDto toDto(User user) {

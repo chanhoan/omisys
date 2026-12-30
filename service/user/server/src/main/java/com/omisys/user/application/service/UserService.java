@@ -12,6 +12,7 @@ import com.omisys.user.domain.repository.UserTierRepository;
 import com.omisys.user.exception.UserException;
 import com.omisys.user.presentation.request.UserRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -35,22 +36,39 @@ public class UserService {
     @Transactional
     public void createUser(UserRequest.Create request) {
 
+        // 탈퇴 계정도 행이 남으므로 그 username/email 은 계속 사용 중이다.
         userRepository
                 .findByUsername(request.getUsername())
                 .ifPresent(user -> {
                     throw new UserException(USER_CONFLICT);
                 });
 
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new UserException(USER_CONFLICT);
+        }
+
         Tier defaultTier = tierRepository.findByName("아이언").orElseThrow(
                 () -> new UserException(TIER_NOT_FOUND)
         );
 
-        User user = userRepository.save(
+        User user = saveNewUser(
                 User.create(request, passwordEncoder.encode(request.getPassword()), UserRole.ROLE_USER)
         );
 
         userTierRepository.save(UserTier.create(user, defaultTier));
 
+    }
+
+    // 위의 중복 확인을 동시에 통과한 가입은 unique 제약(uk_p_user_*)에서 걸린다.
+    private User saveNewUser(User user) {
+        try {
+            return userRepository.save(user);
+        } catch (DataIntegrityViolationException e) {
+            if (String.valueOf(e.getMostSpecificCause().getMessage()).contains("uk_p_user_")) {
+                throw new UserException(USER_CONFLICT);
+            }
+            throw e;
+        }
     }
 
     @Transactional

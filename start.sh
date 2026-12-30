@@ -120,4 +120,20 @@ if [ "${LOADTEST:-0}" = "1" ]; then
   fi
 fi
 
+# 9. 시연용 웹(프론트 + HTTPS). 측정 중에는 자원을 나눠 쓰지 않도록 내린다.
+if [ "${LOADTEST:-0}" = "1" ]; then
+  log "Stopping web stack for load test..."
+  if ! docker compose -f docker-compose-web.yml down; then
+    err "Web stack is still running. Load test results may be affected."
+  fi
+else
+  log "Starting web stack..."
+  if ! docker compose -f docker-compose-web.yml pull; then
+    warn "Could not pull every web image. Starting with locally cached images."
+  fi
+  if ! docker compose -f docker-compose-web.yml up -d; then
+    err "Web stack failed to start."
+  fi
+fi
+
 log "=== omisys startup complete ==="

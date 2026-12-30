@@ -9,6 +9,7 @@ Type=oneshot
 RemainAfterExit=yes
 ExecStart=/opt/omisys/start.sh
 ExecStop=/bin/bash -c 'cd /opt/omisys && \
+  docker compose -f docker-compose-web.yml down; \
   docker compose -f docker-compose-monitoring.yml down 2>/dev/null; \
   docker compose down; \
   docker compose -f docker-compose-dep.yml down'

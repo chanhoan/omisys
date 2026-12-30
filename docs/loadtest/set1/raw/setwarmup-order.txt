@@ -1,0 +1,6 @@
+set=warmup scenario=order
+step request count rps p50 p95 p99 max(ms)
+r5 cart 199 5.0 24 57 513 909
+r5 order 199 5.0 170 244 721 811
+r5 pay 199 5.0 194 238 450 540
+r5 ok=100.00% dropped=1 status=200:398,302:199

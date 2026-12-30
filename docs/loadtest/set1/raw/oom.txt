@@ -1,0 +1,4 @@
+Dec 30 10:13:32 ip-172-31-16-91 kernel: oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=docker-f9eb6a3193f7de9190666de75ba034ca1738cdfb5b13c3ddd9217730394ff470.scope,mems_allowed=0,oom_memcg=/system.slice/docker-f9eb6a3193f7de9190666de75ba034ca1738
+Dec 30 10:13:32 ip-172-31-16-91 kernel: Memory cgroup out of memory: Killed process 19010 (java) total-vm:6625200kB, anon-rss:1026620kB, file-rss:23368kB, shmem-rss:0kB, UID:0 pgtables:2712kB oom_score_adj:0
+Dec 30 10:15:52 ip-172-31-16-91 kernel: oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=docker-f9eb6a3193f7de9190666de75ba034ca1738cdfb5b13c3ddd9217730394ff470.scope,mems_allowed=0,oom_memcg=/system.slice/docker-f9eb6a3193f7de9190666de75ba034ca1738
+Dec 30 10:15:52 ip-172-31-16-91 kernel: Memory cgroup out of memory: Killed process 38063 (java) total-vm:6672972kB, anon-rss:1027940kB, file-rss:23428kB, shmem-rss:0kB, UID:0 pgtables:2788kB oom_score_adj:0
