@@ -3,6 +3,8 @@ package com.omisys.common.domain.entity;
 public class KafkaTopicConstant {
 
     public static final String PROCESS_PREORDER = "process_preorder";
+    // 토픽·DLT의 파티션 수이자 리스너 동시성. DLT 발행이 원본 파티션 번호를 그대로 써서 두 토픽이 같아야 한다
+    public static final int PREORDER_PARTITIONS = 6;
     public static final String ERROR_IN_PROCESS_PREORDER = "error_in_create_delivery";
     public static final String PAYMENT_COMPLETED = "payment-completed-topic";
     public static final String PROVIDE_EVENT_COUPON = "provide-event-coupon";

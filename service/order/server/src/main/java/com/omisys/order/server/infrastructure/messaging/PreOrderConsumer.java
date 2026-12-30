@@ -28,7 +28,8 @@ public class PreOrderConsumer {
     private final PreOrderSlotService preOrderSlotService;
 
     // Outbox가 미리 직렬화한 JSON 문자열을 JsonSerializer가 다시 감싸 보내므로 String으로 받아 직접 파싱한다
-    @KafkaListener(topics = KafkaTopicConstant.PROCESS_PREORDER, groupId = "product")
+    @KafkaListener(topics = KafkaTopicConstant.PROCESS_PREORDER, groupId = "product",
+            concurrency = "" + KafkaTopicConstant.PREORDER_PARTITIONS)
     public void consume(
             @Payload String payload,
             @Header(name = "kafka_receivedMessageKey") String userId) throws JsonProcessingException {
@@ -43,7 +44,8 @@ public class PreOrderConsumer {
             return;
         }
         // Outbox는 최소 1회 전달이라 같은 이벤트가 다시 올 수 있다. 사전예약은 사용자당 상품 1건이므로 취소되지 않은 주문이 있으면 건너뛴다.
-        // 같은 사용자의 메시지는 key(userId)가 같아 한 파티션에서 순서대로 처리되므로 확인-생성 사이 경쟁이 없다
+        // 같은 사용자의 메시지는 key(userId)가 같아 한 파티션에서 순서대로 처리되므로 확인-생성 사이 경쟁이 없다.
+        // 파티션 수를 늘리는 순간에는 예전 파티션에 남은 메시지와 겹칠 수 있는데, 같은 예약은 아래의 예약 번호 기본키가 막는다
         if (preOrderSlotService.hasLivePreOrder(parsedUserId, productId)) {
             log.warn("duplicate preorder event skipped: userId={} productId={}", userId, productId);
             return;
