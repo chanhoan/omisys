@@ -9,6 +9,7 @@ Apply each script to its owning service database before deploying application co
 5. `user/20260709-seed-admin-account.sql` to the user-service MySQL database — replace `:BCRYPT_HASH` with a freshly generated BCrypt hash before running; never commit the real hash or plaintext password.
 
 6. `user/20260903-address-structured-columns.sql` to the user-service MySQL database ??adds nullable structured road-address columns to `p_address`; run it before deploying user-service code that reads those columns.
+7. `user/20261230-user-unique-username-email.sql` to the user-service MySQL database — adds `uk_p_user_username` and `uk_p_user_email`; run it before deploying user-service code. Run its first `SELECT` on its own and review (and save) the listed duplicate accounts: the rest of the script renames the later duplicates (`dup#<user_id>`), it never deletes rows. Withdrawn accounts keep their row, so their username and email stay taken. Re-running is safe.
 
 Manual procedures (documents, not scripts):
 

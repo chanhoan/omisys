@@ -12,6 +12,8 @@ public interface JpaUserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByEmail(String email);
 
+    boolean existsByEmail(String email);
+
     Collection<User> findALlByIsDeletedFalse();
 
 }

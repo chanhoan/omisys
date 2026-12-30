@@ -13,7 +13,10 @@ import java.util.List;
 @Builder(access = AccessLevel.PRIVATE)
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "p_user")
+@Table(name = "p_user", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_p_user_username", columnNames = "username"),
+        @UniqueConstraint(name = "uk_p_user_email", columnNames = "email")
+})
 @Entity
 public class User extends BaseEntity {
 
