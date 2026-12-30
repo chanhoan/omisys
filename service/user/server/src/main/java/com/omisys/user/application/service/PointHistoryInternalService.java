@@ -27,9 +27,11 @@ public class PointHistoryInternalService {
 
     @Transactional
     public Long createPointHistory(PointHistoryDto request) {
-        User user = userRepository
-                .findById(request.getUserId())
-                .orElseThrow(() -> new UserException(UserErrorCode.USER_NOT_FOUND));
+        if (request.getPoint() == null || request.getPoint().signum() < 0) {
+            throw new UserException(UserErrorCode.INVALID_POINT_AMOUNT);
+        }
+
+        User user = findUserForUpdate(request.getUserId());
 
         log.info("Point History Type: {}", request.getType());
 
@@ -54,9 +56,16 @@ public class PointHistoryInternalService {
                 .findById(pointHistoryId)
                 .orElseThrow(() -> new UserException(POINT_HISTORY_NOT_FOUND));
 
-        handlePointAdd(pointHistory.getUser(), pointHistory.getPoint());
+        handlePointAdd(findUserForUpdate(pointHistory.getUser().getId()), pointHistory.getPoint());
         pointHistoryRepository.rollback(pointHistory);
 
+    }
+
+    // 잔액을 바꾸는 모든 경로는 사용자 행을 잠그고 읽어야 동시 요청이 서로의 변경을 덮어쓰지 않는다.
+    private User findUserForUpdate(Long userId) {
+        return userRepository
+                .findByIdForUpdate(userId)
+                .orElseThrow(() -> new UserException(UserErrorCode.USER_NOT_FOUND));
     }
 
     private void handlePointAdd(User user, BigDecimal point) {
@@ -65,6 +74,9 @@ public class PointHistoryInternalService {
     }
 
     private void handlePointUse(User user, BigDecimal point) {
+        if (user.getPoint().compareTo(point) < 0) {
+            throw new UserException(UserErrorCode.INSUFFICIENT_POINTS);
+        }
         user.updatePoint(user.getPoint().subtract(point));
         userRepository.save(user);
     }

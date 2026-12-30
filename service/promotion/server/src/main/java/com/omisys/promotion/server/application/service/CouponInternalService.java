@@ -26,7 +26,7 @@ public class CouponInternalService {
 
     @Transactional
     public void useCoupon(Long couponId, Long userId) {
-        UserCoupon userCoupon = userCouponRepository.findByUserIdAndCouponId(userId, couponId);
+        UserCoupon userCoupon = userCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId);
 
         if (userCoupon == null) {
             throw new PromotionException(PromotionErrorCode.USER_COUPON_NOT_FOUND);
@@ -41,7 +41,7 @@ public class CouponInternalService {
 
     @Transactional
     public void refundCoupon(Long couponId, Long userId) {
-        UserCoupon userCoupon = userCouponRepository.findByUserIdAndCouponId(userId, couponId);
+        UserCoupon userCoupon = userCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId);
 
         if (userCoupon == null) {
             throw new PromotionException(PromotionErrorCode.USER_COUPON_NOT_FOUND);
@@ -56,7 +56,7 @@ public class CouponInternalService {
 
     @Transactional
     public BigDecimal applyAndGetDiscount(Long couponId, Long userId, BigDecimal productPrice) {
-        UserCoupon userCoupon = userCouponRepository.findByUserIdAndCouponId(userId, couponId);
+        UserCoupon userCoupon = userCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId);
 
         if (userCoupon == null) {
             throw new PromotionException(PromotionErrorCode.USER_COUPON_NOT_FOUND);
@@ -112,6 +112,14 @@ public class CouponInternalService {
         Coupon coupon = couponRepository
                 .findById(couponId)
                 .orElseThrow(() -> new PromotionException(PromotionErrorCode.COUPON_NOT_FOUND));
+        // 잠금 조회를 쓰지 않는다: 없는 행을 FOR UPDATE 하면 갭 락이 걸려 동시 발급끼리 데드락이 난다.
+        if (userCouponRepository.existsByUserIdAndCouponId(userid, couponId)) {
+            throw new PromotionException(PromotionErrorCode.COUPON_ALREADY_ISSUED);
+        }
+        // 시작일 전 발급은 허용한다. 시작일은 사용 시점(applyAndGetDiscount)에 검사한다.
+        if (coupon.getEndDate().toInstant().isBefore(Instant.now())) {
+            throw new PromotionException(PromotionErrorCode.COUPON_EXPIRED);
+        }
         if (coupon.getQuantity() - 1 < 0) {
             throw new PromotionException(PromotionErrorCode.INSUFFICIENT_COUPON);
         }

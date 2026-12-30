@@ -17,6 +17,8 @@ public interface UserRepository {
 
     Optional<User> findById(Long userId);
 
+    Optional<User> findByIdForUpdate(Long userId);
+
     Collection<User> findAllByIsDeletedFalse();
 
 }

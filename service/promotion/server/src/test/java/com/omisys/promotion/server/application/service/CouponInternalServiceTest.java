@@ -44,7 +44,7 @@ class CouponInternalServiceTest {
         // UserCoupon은 builder가 private라서 create()로 생성
         UserCoupon userCoupon = UserCoupon.create(userId, couponId);
 
-        when(userCouponRepository.findByUserIdAndCouponId(userId, couponId)).thenReturn(userCoupon);
+        when(userCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId)).thenReturn(userCoupon);
 
         // when
         couponInternalService.useCoupon(couponId, userId);
@@ -61,7 +61,7 @@ class CouponInternalServiceTest {
         Long userId = 1L;
         Long couponId = 10L;
 
-        when(userCouponRepository.findByUserIdAndCouponId(userId, couponId)).thenReturn(null);
+        when(userCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId)).thenReturn(null);
 
         // when & then
         assertThatThrownBy(() -> couponInternalService.useCoupon(couponId, userId))
@@ -82,7 +82,7 @@ class CouponInternalServiceTest {
         UserCoupon userCoupon = UserCoupon.create(userId, couponId);
         userCoupon.updateIsUsed(true); // 이미 사용됨 상태로 세팅
 
-        when(userCouponRepository.findByUserIdAndCouponId(userId, couponId)).thenReturn(userCoupon);
+        when(userCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId)).thenReturn(userCoupon);
 
         // when & then
         assertThatThrownBy(() -> couponInternalService.useCoupon(couponId, userId))
@@ -103,7 +103,7 @@ class CouponInternalServiceTest {
         UserCoupon userCoupon = UserCoupon.create(userId, couponId);
         userCoupon.updateIsUsed(true); // 사용됨 상태
 
-        when(userCouponRepository.findByUserIdAndCouponId(userId, couponId)).thenReturn(userCoupon);
+        when(userCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId)).thenReturn(userCoupon);
 
         // when
         couponInternalService.refundCoupon(couponId, userId);
@@ -122,7 +122,7 @@ class CouponInternalServiceTest {
         UserCoupon userCoupon = UserCoupon.create(userId, couponId);
         // isUsed=false (기본값)
 
-        when(userCouponRepository.findByUserIdAndCouponId(userId, couponId)).thenReturn(userCoupon);
+        when(userCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId)).thenReturn(userCoupon);
 
         // when & then
         assertThatThrownBy(() -> couponInternalService.refundCoupon(couponId, userId))
@@ -207,6 +207,48 @@ class CouponInternalServiceTest {
         verify(userCouponRepository, never()).save(any());
     }
 
+    @Test
+    @DisplayName("provideEventCouponInternal: 이미 발급받은 쿠폰이면 수량 차감 없이 COUPON_ALREADY_ISSUED")
+    void provideEventCouponInternal_fail_duplicate() {
+        when(userService.getUserByUserId(1L)).thenReturn(mock(UserDto.class));
+        Coupon coupon = Coupon.create(sampleCreateRequestWithQuantity(5, 999L));
+        lenient().when(couponRepository.findById(10L)).thenReturn(Optional.of(coupon));
+        when(userCouponRepository.existsByUserIdAndCouponId(1L, 10L)).thenReturn(true);
+
+        assertThatThrownBy(() -> couponInternalService.provideEventCouponInternal(1L, 10L))
+                .isInstanceOfSatisfying(PromotionException.class, e ->
+                        assertThat(e.getErrorCode()).isEqualTo(PromotionErrorCode.COUPON_ALREADY_ISSUED));
+
+        assertThat(coupon.getQuantity()).isEqualTo(5);
+        verify(userCouponRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("provideEventCouponInternal: 종료일이 지난 쿠폰은 발급하지 않는다")
+    void provideEventCouponInternal_fail_expired() {
+        when(userService.getUserByUserId(1L)).thenReturn(mock(UserDto.class));
+        Coupon coupon = Coupon.create(expiredCouponRequest());
+        when(couponRepository.findById(10L)).thenReturn(Optional.of(coupon));
+
+        assertThatThrownBy(() -> couponInternalService.provideEventCouponInternal(1L, 10L))
+                .isInstanceOfSatisfying(PromotionException.class, e ->
+                        assertThat(e.getErrorCode()).isEqualTo(PromotionErrorCode.COUPON_EXPIRED));
+
+        assertThat(coupon.getQuantity()).isEqualTo(100);
+        verify(userCouponRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("provideEventCouponInternal: 시작일 전에도 발급은 된다(시작일은 사용 시점에 검사)")
+    void provideEventCouponInternal_allows_issue_before_start() {
+        when(userService.getUserByUserId(1L)).thenReturn(mock(UserDto.class));
+        when(couponRepository.findById(10L)).thenReturn(Optional.of(Coupon.create(notYetValidCouponRequest())));
+
+        couponInternalService.provideEventCouponInternal(1L, 10L);
+
+        verify(userCouponRepository).save(any(UserCoupon.class));
+    }
+
     // ── applyAndGetDiscount ─────────────────────────────────────────────────────
 
     @Test
@@ -218,7 +260,7 @@ class CouponInternalServiceTest {
         BigDecimal productPrice = BigDecimal.valueOf(10000);
 
         UserCoupon userCoupon = UserCoupon.create(userId, couponId);
-        when(userCouponRepository.findByUserIdAndCouponId(userId, couponId)).thenReturn(userCoupon);
+        when(userCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId)).thenReturn(userCoupon);
 
         Coupon coupon = Coupon.create(priceTypeCouponRequest(BigDecimal.valueOf(2000), null, null));
         when(couponRepository.findById(couponId)).thenReturn(Optional.of(coupon));
@@ -240,7 +282,7 @@ class CouponInternalServiceTest {
         BigDecimal productPrice = BigDecimal.valueOf(10000);
 
         UserCoupon userCoupon = UserCoupon.create(userId, couponId);
-        when(userCouponRepository.findByUserIdAndCouponId(userId, couponId)).thenReturn(userCoupon);
+        when(userCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId)).thenReturn(userCoupon);
 
         // 10% 할인, 한도 없음
         Coupon coupon = Coupon.create(percentageTypeCouponRequest(BigDecimal.valueOf(10), null, null));
@@ -263,7 +305,7 @@ class CouponInternalServiceTest {
         BigDecimal productPrice = BigDecimal.valueOf(10000);
 
         UserCoupon userCoupon = UserCoupon.create(userId, couponId);
-        when(userCouponRepository.findByUserIdAndCouponId(userId, couponId)).thenReturn(userCoupon);
+        when(userCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId)).thenReturn(userCoupon);
 
         // 20% 할인이지만 최대 1500원
         Coupon coupon = Coupon.create(percentageTypeCouponRequest(
@@ -287,7 +329,7 @@ class CouponInternalServiceTest {
         BigDecimal productPrice = BigDecimal.valueOf(3000); // minBuyPrice 5000 미충족
 
         UserCoupon userCoupon = UserCoupon.create(userId, couponId);
-        when(userCouponRepository.findByUserIdAndCouponId(userId, couponId)).thenReturn(userCoupon);
+        when(userCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId)).thenReturn(userCoupon);
 
         Coupon coupon = Coupon.create(priceTypeCouponRequest(
                 BigDecimal.valueOf(1000), BigDecimal.valueOf(5000), null));
@@ -309,7 +351,7 @@ class CouponInternalServiceTest {
         Long userId = 1L;
         Long couponId = 10L;
 
-        when(userCouponRepository.findByUserIdAndCouponId(userId, couponId)).thenReturn(null);
+        when(userCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId)).thenReturn(null);
 
         // when & then
         assertThatThrownBy(() -> couponInternalService.applyAndGetDiscount(couponId, userId, BigDecimal.valueOf(5000)))
@@ -327,7 +369,7 @@ class CouponInternalServiceTest {
 
         UserCoupon userCoupon = UserCoupon.create(userId, couponId);
         userCoupon.updateIsUsed(true);
-        when(userCouponRepository.findByUserIdAndCouponId(userId, couponId)).thenReturn(userCoupon);
+        when(userCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId)).thenReturn(userCoupon);
 
         // when & then
         assertThatThrownBy(() -> couponInternalService.applyAndGetDiscount(couponId, userId, BigDecimal.valueOf(5000)))
@@ -345,7 +387,7 @@ class CouponInternalServiceTest {
         BigDecimal productPrice = BigDecimal.valueOf(1000); // 상품가보다 큰 쿠폰
 
         UserCoupon userCoupon = UserCoupon.create(userId, couponId);
-        when(userCouponRepository.findByUserIdAndCouponId(userId, couponId)).thenReturn(userCoupon);
+        when(userCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId)).thenReturn(userCoupon);
 
         Coupon coupon = Coupon.create(priceTypeCouponRequest(BigDecimal.valueOf(5000), null, null));
         when(couponRepository.findById(couponId)).thenReturn(Optional.of(coupon));
@@ -366,7 +408,7 @@ class CouponInternalServiceTest {
         Long couponId = 10L;
 
         UserCoupon userCoupon = UserCoupon.create(userId, couponId);
-        when(userCouponRepository.findByUserIdAndCouponId(userId, couponId)).thenReturn(userCoupon);
+        when(userCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId)).thenReturn(userCoupon);
 
         Coupon coupon = Coupon.create(notYetValidCouponRequest());
         when(couponRepository.findById(couponId)).thenReturn(Optional.of(coupon));
@@ -386,7 +428,7 @@ class CouponInternalServiceTest {
         Long couponId = 10L;
 
         UserCoupon userCoupon = UserCoupon.create(userId, couponId);
-        when(userCouponRepository.findByUserIdAndCouponId(userId, couponId)).thenReturn(userCoupon);
+        when(userCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId)).thenReturn(userCoupon);
 
         Coupon coupon = Coupon.create(expiredCouponRequest());
         when(couponRepository.findById(couponId)).thenReturn(Optional.of(coupon));

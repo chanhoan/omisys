@@ -36,6 +36,11 @@ public class UserRepositoryImpl implements UserRepository {
     }
 
     @Override
+    public Optional<User> findByIdForUpdate(Long userId) {
+        return jpaUserRepository.findByIdForUpdate(userId);
+    }
+
+    @Override
     public Collection<User> findAllByIsDeletedFalse() {
         return jpaUserRepository.findALlByIsDeletedFalse();
     }
