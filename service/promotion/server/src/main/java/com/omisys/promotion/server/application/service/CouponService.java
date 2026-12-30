@@ -19,6 +19,8 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -50,6 +52,14 @@ public class CouponService {
     public Page<CouponResponse.Get> getCouponList(Pageable pageable) {
         Page<Coupon> coupons = couponRepository.findAll(pageable);
         return coupons.map(CouponResponse.Get::of);
+    }
+
+    public List<CouponResponse.EventCoupon> getEventCoupons(Long eventId) {
+        eventRepository.findById(eventId)
+                .orElseThrow(() -> new PromotionException(PromotionErrorCode.EVENT_NOT_FOUND));
+        return couponRepository.findAllByEventIdOrderByIdAsc(eventId).stream()
+                .map(CouponResponse.EventCoupon::of)
+                .toList();
     }
 
     public CouponResponse.Get getCoupon(Long couponId) {

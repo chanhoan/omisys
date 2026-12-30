@@ -71,7 +71,11 @@ class ActuatorSecurityTest {
             "GET, /api/events/1, true",
             "POST, /api/events, false",
             "PATCH, /api/events/1, false",
-            "DELETE, /api/events/1, false"
+            "DELETE, /api/events/1, false",
+            "GET, /api/events/1/coupons, true",
+            "POST, /api/events/1/coupons, false",
+            "PATCH, /api/events/1/coupons, false",
+            "DELETE, /api/events/1/coupons, false"
     })
     void events_are_open_only_for_reads(String method, String path, boolean open) throws Exception {
         int status = mockMvc.perform(request(HttpMethod.valueOf(method), path)).andReturn().getResponse().getStatus();

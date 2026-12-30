@@ -2,8 +2,10 @@ package com.omisys.promotion.server.presentation.controller;
 
 import com.omisys.auth.server.auth_dto.jwt.JwtClaim;
 import com.omisys.common.domain.response.ApiResponse;
+import com.omisys.promotion.server.application.service.CouponService;
 import com.omisys.promotion.server.application.service.EventService;
 import com.omisys.promotion.server.presentation.request.EventRequest;
+import com.omisys.promotion.server.presentation.response.CouponResponse;
 import com.omisys.promotion.server.presentation.response.EventResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +15,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @Slf4j
 @RestController
 @RequiredArgsConstructor
@@ -20,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 public class EventController {
 
     private final EventService eventService;
+    private final CouponService couponService;
 
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @PostMapping("")
@@ -46,6 +51,11 @@ public class EventController {
     @GetMapping("/{eventId}")
     public ApiResponse<EventResponse.Get> getEvent(@PathVariable Long eventId) {
         return ApiResponse.ok(eventService.getEvent(eventId));
+    }
+
+    @GetMapping("/{eventId}/coupons")
+    public ApiResponse<List<CouponResponse.EventCoupon>> getEventCoupons(@PathVariable Long eventId) {
+        return ApiResponse.ok(couponService.getEventCoupons(eventId));
     }
 
     @DeleteMapping("/{eventId}")

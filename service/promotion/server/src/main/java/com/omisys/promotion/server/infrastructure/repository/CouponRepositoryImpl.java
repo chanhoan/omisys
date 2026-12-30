@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -33,6 +34,11 @@ public class CouponRepositoryImpl implements CouponRepository {
     @Override
     public Page<Coupon> findAll(Pageable pageable) {
         return jpaCouponRepository.findAll(pageable);
+    }
+
+    @Override
+    public List<Coupon> findAllByEventIdOrderByIdAsc(Long eventId) {
+        return jpaCouponRepository.findAllByEventIdOrderByIdAsc(eventId);
     }
 
     @Override
