@@ -5,7 +5,7 @@
 | 세트 | 시점 | 상태 |
 |---|---|---|
 | ① | 기능 완성 전 (현재 상태) | [완료, 2026-12-30](set1/README.md) |
-| ② | 기능 완성 후 | 예정 |
+| ② | 기능 완성 후 | [완료, 2026-12-30](set2/README.md) |
 | ③ | 병목 개선 후 | 예정 |
 
 ## 무엇을 재는가
@@ -44,6 +44,7 @@
 |---|---|---|
 | Toss 결제 | 가짜 서버(`toss-mock.py`), 응답 지연 100ms 고정 | 외부 결제사에 부하를 주지 않기 위해 |
 | 게이트웨이 동시 활성 사용자 | 5,000명 (운영 100명) | 대기열에 걸리지 않게 해 뒤쪽 서비스의 한계를 재기 위해 |
+| 알림 메일 (② 부터) | 같은 서버의 가짜 메일 서버(mailpit) | 실제 메일을 보내지 않기 위해 |
 | Prometheus, Grafana, Zipkin | 켬 | 원인 분석용. 서버 자원을 함께 쓴다 |
 
 ## 데이터
@@ -54,7 +55,7 @@
 - 사용자 약 2.1만 명, 상품 약 650개는 이전 실험과 시드로 쌓인 데이터다.
 - `seed.py`가 매번 새로 만드는 것: 측정용 사용자 1,000명의 토큰, 상품 20개(재고 100만), 한정 500개 사전예약, 한정 500장 쿠폰.
 
-스냅샷은 EC2의 `~/lt-set1/baseline.sql.gz`에 있다(개인정보·비밀번호 해시가 들어 있어 커밋하지 않는다). Elasticsearch 색인은 되돌리지 않아 측정용 상품이 세트마다 조금씩 늘어난다.
+스냅샷은 EC2에 있다. ①은 `~/lt-set1/baseline.sql.gz`, ②와 ③은 새 스키마를 적용한 `~/lt-set1/baseline2.sql.gz`다(개인정보·비밀번호 해시가 들어 있어 커밋하지 않는다). Elasticsearch 색인은 되돌리지 않아 측정용 상품이 세트마다 조금씩 늘어난다.
 
 ## 순서
 
@@ -62,7 +63,7 @@
 
 ```bash
 LOADTEST=1 ./start.sh                                # 측정용 설정과 모니터링을 켠다
-loadtest/db.sh restore ~/lt-set1/baseline.sql.gz     # DB·Redis·Kafka 위치를 되돌리고 앱을 재시작한다
+loadtest/db.sh restore ~/lt-set1/baseline2.sql.gz    # DB·Redis 를 되돌리고 Kafka 토픽을 지운 뒤 앱을 재시작한다
 # Eureka 에 11개 서비스가 모두 UP 이 될 때까지 기다린다
 docker run --rm --network omisys-network -v /opt/omisys:/repo python:3.12-alpine \
   python -u /repo/loadtest/seed.py                   # loadtest/data.json 을 만든다

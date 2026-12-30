@@ -1,0 +1,6 @@
+set=warmup2 scenario=browse
+step request count rps p50 p95 p99 max(ms)
+r50 list 1031 25.8 3 5 6 34
+r50 detail 583 14.6 6 7 7 14
+r50 search 387 9.7 6 7 8 8
+r50 ok=100.00% dropped=0 status=200:2001

@@ -1,0 +1,3 @@
+    477 error="Post \"http://172.31.16.91:19091/api/coupons/event/8\": EOF"
+    517 error="Post \"http://172.31.16.91:19091/api/coupons/event/8\": read tcp <k6>->172.31.16.91:19091: read: connection reset by peer"
+      6 error="unexpected EOF"

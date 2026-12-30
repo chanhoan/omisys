@@ -36,7 +36,7 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
     networks:
       - omisys-network
-    mem_limit: 256m
+    mem_limit: 512m
 
   zipkin:
     image: openzipkin/zipkin:latest

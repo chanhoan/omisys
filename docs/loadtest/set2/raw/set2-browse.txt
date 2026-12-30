@@ -1,0 +1,22 @@
+set=2 scenario=browse
+step request count rps p50 p95 p99 max(ms)
+r50 list 1484 24.7 3 4 5 10
+r50 detail 937 15.6 4 5 6 12
+r50 search 579 9.7 5 6 8 11
+r50 ok=100.00% dropped=0 status=200:3000
+r100 list 2984 49.7 3 3 5 13
+r100 detail 1798 30.0 4 5 6 8
+r100 search 1219 20.3 4 5 7 8
+r100 ok=100.00% dropped=0 status=200:6001
+r200 list 6000 100.0 3 4 7 15
+r200 detail 3589 59.8 4 5 8 20
+r200 search 2412 40.2 4 6 9 20
+r200 ok=100.00% dropped=0 status=200:12001
+r400 list 12028 200.5 3 3 4 8
+r400 detail 7098 118.3 3 4 5 9
+r400 search 4875 81.3 4 5 6 9
+r400 ok=100.00% dropped=0 status=200:24001
+r600 list 17754 295.9 3 3 4 12
+r600 detail 10909 181.8 3 4 5 18
+r600 search 7338 122.3 4 5 6 11
+r600 ok=100.00% dropped=0 status=200:36001

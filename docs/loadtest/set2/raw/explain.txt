@@ -1,0 +1,33 @@
++-----------------+-------------------+-----------------------------+--------------------+
+| TABLE_SCHEMA    | TABLE_NAME        | INDEX_NAME                  | c                  |
++-----------------+-------------------+-----------------------------+--------------------+
+| omisys_delivery | p_delivery        | PRIMARY                     | delivery_id        |
+| omisys_delivery | p_delivery        | UK_DELIVERY_ORDER_ID        | order_id           |
+| omisys_order    | p_order           | PRIMARY                     | order_id           |
+| omisys_order    | p_order           | UK_ORDER_NO                 | order_no           |
+| omisys_order    | p_order_product   | FKaqbn4slc52f8p8rjifvdo7yv9 | order_id           |
+| omisys_order    | p_order_product   | PRIMARY                     | order_product_id   |
+| omisys_payment  | p_payment         | PRIMARY                     | payment_id         |
+| omisys_payment  | p_payment_history | FKht9gx8xi5dq95uv03qalcsce6 | payment_id         |
+| omisys_payment  | p_payment_history | PRIMARY                     | payment_history_id |
++-----------------+-------------------+-----------------------------+--------------------+
++----+-------------+-----------+------------+------+---------------+------+---------+------+--------+----------+-------------+
+| id | select_type | table     | partitions | type | possible_keys | key  | key_len | ref  | rows   | filtered | Extra       |
++----+-------------+-----------+------------+------+---------------+------+---------+------+--------+----------+-------------+
+|  1 | SIMPLE      | p_payment | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 208263 |    10.00 | Using where |
++----+-------------+-----------+------------+------+---------------+------+---------+------+--------+----------+-------------+
++----+-------------+-----------+------------+------+---------------+------+---------+------+--------+----------+-------------+
+| id | select_type | table     | partitions | type | possible_keys | key  | key_len | ref  | rows   | filtered | Extra       |
++----+-------------+-----------+------------+------+---------------+------+---------+------+--------+----------+-------------+
+|  1 | SIMPLE      | p_payment | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 208263 |    10.00 | Using where |
++----+-------------+-----------+------------+------+---------------+------+---------+------+--------+----------+-------------+
++----+-------------+---------+------------+-------+---------------+---------+---------+------+--------+----------+-------------+
+| id | select_type | table   | partitions | type  | possible_keys | key     | key_len | ref  | rows   | filtered | Extra       |
++----+-------------+---------+------------+-------+---------------+---------+---------+------+--------+----------+-------------+
+|  1 | SIMPLE      | p_order | NULL       | range | PRIMARY       | PRIMARY | 8       | NULL | 103415 |     2.38 | Using where |
++----+-------------+---------+------------+-------+---------------+---------+---------+------+--------+----------+-------------+
++----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+--------------------------------+
+| id | select_type | table | partitions | type | possible_keys | key  | key_len | ref  | rows | filtered | Extra                          |
++----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+--------------------------------+
+|  1 | SIMPLE      | NULL  | NULL       | NULL | NULL          | NULL | NULL    | NULL | NULL |     NULL | no matching row in const table |
++----+-------------+-------+------------+------+---------------+------+---------+------+------+----------+--------------------------------+
