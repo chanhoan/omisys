@@ -28,7 +28,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 import lombok.*;
@@ -236,13 +236,8 @@ public class Order extends BaseEntity {
     }
 
     private static String generateRandomNumber() {
-        StringBuilder sb = new StringBuilder();
-        Random random = new Random();
-        for (int i = 0; i < 6; i++) {
-            int randomNumber = random.nextInt(10);
-            sb.append(randomNumber);
-        }
-        return sb.toString();
+        // 번호가 겹치면 나중 주문의 보상이 먼저 만든 주문의 재고를 되돌린다.
+        return String.format("%012d", ThreadLocalRandom.current().nextLong(1_000_000_000_000L));
     }
 
     public void validateOrderPermission(UserDto user) {
