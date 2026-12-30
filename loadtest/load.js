@@ -93,7 +93,7 @@ export function browse() {
   } else if (dice < 0.8) {
     res = http.get(`${BASE}/api/products/detail/${pick(target.products)}`, params('detail'));
   } else {
-    res = http.get(`${BASE}/api/search?keyword=${encodeURIComponent(pick(KEYWORDS))}&page=1&pageSize=20`, params('search'));
+    res = http.get(`${BASE}/api/search?keyword=${encodeURIComponent(pick(KEYWORDS))}&page=0&pageSize=20`, params('search'));
   }
   record(res, res.status === 200);
 }
