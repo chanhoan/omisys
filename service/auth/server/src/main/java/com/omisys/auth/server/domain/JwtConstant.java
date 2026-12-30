@@ -8,6 +8,4 @@ public interface JwtConstant {
 
     String USER_ROLE = "USER_ROLE";
 
-    Long MILLI_SECOND = 1000L;
-
 }

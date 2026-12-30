@@ -22,8 +22,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(404, {"code": "NOT_FOUND_PAYMENT"})
 
     def do_POST(self):
-        length = int(self.headers.get("Content-Length") or 0)
-        body = json.loads(self.rfile.read(length) or b"{}")
+        body = json.loads(self.read_body() or b"{}")
         time.sleep(LATENCY_SECONDS)
 
         if self.path == "/v1/payments":
@@ -41,6 +40,17 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, {"paymentKey": key, "status": "CANCELED"})
         else:
             self.reply(404, {"code": "NOT_FOUND"})
+
+    def read_body(self):
+        # RestTemplate 은 본문을 chunked 로 보낸다. 다 읽지 않으면 같은 연결의 다음 요청이 깨진다.
+        if self.headers.get("Transfer-Encoding", "").lower() != "chunked":
+            return self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        body = b""
+        while size := int(self.rfile.readline().split(b";")[0], 16):
+            body += self.rfile.read(size)
+            self.rfile.readline()
+        self.rfile.readline()
+        return body
 
     def reply(self, status, payload):
         data = json.dumps(payload).encode()

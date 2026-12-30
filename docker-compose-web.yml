@@ -1,0 +1,37 @@
+# 시연용 웹 진입점. start.sh 가 띄우며 LOADTEST=1 이면 띄우지 않는다.
+services:
+  web:
+    image: ghcr.io/chanhoan/omisys-web:latest
+    container_name: web
+    restart: on-failure
+    environment:
+      OMISYS_GATEWAY_URL: http://gateway-service:19091
+    mem_limit: 512m
+    networks:
+      - omisys-network
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy
+    restart: on-failure
+    depends_on:
+      - web
+    environment:
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?PUBLIC_BASE_URL is required}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # 인증서와 ACME 계정. 지우면 다시 발급받게 되고 발급 한도에 걸릴 수 있다.
+      - caddy-data:/data
+    mem_limit: 128m
+    networks:
+      - omisys-network
+
+volumes:
+  caddy-data:
+
+networks:
+  omisys-network:
+    external: true

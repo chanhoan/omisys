@@ -100,11 +100,16 @@ def create_products(run_id):
 
 def create_coupon(run_id, quantity):
     now = datetime.now(timezone.utc)
+    start = (now - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%S.000+00:00")
+    end = (now + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S.000+00:00")
+    # 쿠폰은 존재하는 이벤트에만 만들 수 있다.
+    event_id, _ = call("promotion", "POST", "/api/events", {
+        "title": "loadtest-" + run_id, "content": "부하테스트",
+        "startAt": start[:19], "endAt": end[:19],
+    }, api.ADMIN_CLAIMS)
     call("promotion", "POST", "/api/coupons/event", {
         "name": "loadtest-" + run_id, "type": "EVENT", "discountType": "PRICE", "discountValue": 1000,
-        "quantity": quantity,
-        "startDate": (now - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%S.000+00:00"),
-        "endDate": (now + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S.000+00:00"),
+        "quantity": quantity, "eventId": event_id, "startDate": start, "endDate": end,
     }, api.ADMIN_CLAIMS)
     page, _ = call("promotion", "GET", "/api/coupons?size=20&sort=id,desc", claims=api.ADMIN_CLAIMS)
     return next(c["couponId"] for c in page["content"] if c["name"] == "loadtest-" + run_id)

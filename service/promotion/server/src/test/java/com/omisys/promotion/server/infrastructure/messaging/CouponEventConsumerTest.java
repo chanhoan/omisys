@@ -1,5 +1,28 @@
 package com.omisys.promotion.server.infrastructure.messaging;
 
+import com.omisys.common.domain.entity.KafkaTopicConstant;
+import com.omisys.promotion.server.application.service.UserService;
+import com.omisys.promotion.server.domain.model.Coupon;
+import com.omisys.promotion.server.domain.repository.CouponRepository;
+import com.omisys.promotion.server.domain.repository.UserCouponRepository;
+import com.omisys.promotion.server.exception.PromotionErrorCode;
+import com.omisys.promotion.server.exception.PromotionException;
+import com.omisys.promotion.server.infrastructure.configuration.KafkaErrorHandlerConfig;
+import com.omisys.user_dto.infrastructure.UserDto;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.Optional;
+import org.apache.kafka.clients.consumer.Consumer;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.quality.Strictness;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.listener.ListenerExecutionFailedException;
+import org.springframework.kafka.listener.MessageListenerContainer;
 import com.omisys.promotion.server.application.service.CouponInternalService;
 import com.omisys.promotion.server.application.service.DistributedLockComponent;
 import com.omisys.promotion.server.presentation.request.CouponRequest;
@@ -9,6 +32,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -58,4 +82,70 @@ class CouponEventConsumerTest {
         // (옵션) 불필요한 추가 호출이 없었는지 방어
         verifyNoMoreInteractions(couponInternalService);
     }
+
+    // ── 실제 consumer + service + lock + error handler 조합 (브로커 없음) ──────────
+
+    @ParameterizedTest
+    @CsvSource({"0,false", "5,true"})
+    @DisplayName("비즈니스 거절(매진, 중복/재전달)은 에러 핸들러까지 올라가지 않는다")
+    void businessRejection_isNotPropagated(int quantity, boolean alreadyIssued) {
+        Pipeline p = new Pipeline();
+        when(p.userService.getUserByUserId(1L)).thenReturn(mock(UserDto.class));
+        Coupon coupon = mock(Coupon.class, withSettings().strictness(Strictness.LENIENT));
+        when(coupon.getQuantity()).thenReturn(quantity);
+        when(coupon.getEndDate()).thenReturn(Timestamp.from(Instant.now().plusSeconds(60)));
+        lenient().when(p.couponRepository.findById(10L)).thenReturn(Optional.of(coupon));
+        lenient().when(p.userCouponRepository.existsByUserIdAndCouponId(1L, 10L)).thenReturn(alreadyIssued);
+
+        assertThatCode(() -> p.consumer.handleCouponIssue(new CouponRequest.Event(1L, 10L)))
+                .doesNotThrowAnyException();
+
+        verify(p.userCouponRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("사용자 조회 실패(5xx PromotionException)는 전파되어 에러 핸들러가 재시도한다")
+    @SuppressWarnings("unchecked")
+    void infrastructureFailure_isRetried() throws Exception {
+        Pipeline p = new Pipeline();
+        when(p.userService.getUserByUserId(1L))
+                .thenThrow(new PromotionException(PromotionErrorCode.INTERNAL_SERVER_ERROR));
+        KafkaTemplate<String, Object> template = mock(KafkaTemplate.class);
+        var handler = new KafkaErrorHandlerConfig(template).defaultErrorHandler();
+
+        Throwable failure = catchThrowable(
+                () -> p.consumer.handleCouponIssue(new CouponRequest.Event(1L, 10L)));
+        assertThat(failure).isInstanceOf(PromotionException.class);
+
+        boolean recovered = handler.handleOne(
+                new ListenerExecutionFailedException("listener failed", (Exception) failure),
+                new ConsumerRecord<>(KafkaTopicConstant.PROVIDE_EVENT_COUPON, 0, 0L, "k", "v"),
+                mock(Consumer.class),
+                mock(MessageListenerContainer.class));
+
+        assertThat(recovered).isFalse(); // 아직 DLT 아님 → 재시도
+        verify(template, never()).send(any(ProducerRecord.class));
+    }
+
+    private static class Pipeline {
+        final UserCouponRepository userCouponRepository = mock(UserCouponRepository.class);
+        final CouponRepository couponRepository = mock(CouponRepository.class);
+        final UserService userService = mock(UserService.class);
+        final CouponEventConsumer consumer;
+
+        Pipeline() {
+            RedissonClient redisson = mock(RedissonClient.class);
+            RLock lock = mock(RLock.class);
+            when(redisson.getLock(anyString())).thenReturn(lock);
+            try {
+                when(lock.tryLock(anyLong(), anyLong(), any())).thenReturn(true);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+            consumer = new CouponEventConsumer(
+                    new CouponInternalService(userCouponRepository, couponRepository, userService),
+                    new DistributedLockComponent(redisson));
+        }
+    }
 }
+

@@ -15,6 +15,7 @@ public enum PromotionErrorCode {
     INVALID_DISCOUNT_TYPE(HttpStatus.NOT_FOUND, "해당 할인 타입이 없습니다."),
     COUPON_NOT_FOUND(HttpStatus.NOT_FOUND, "해당 쿠폰을 찾을 수 없습니다."),
     INSUFFICIENT_COUPON(HttpStatus.BAD_REQUEST, "쿠폰 수량이 부족합니다."),
+    COUPON_ALREADY_ISSUED(HttpStatus.CONFLICT, "이미 발급받은 쿠폰입니다."),
     USER_COUPON_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자 쿠폰을 찾을 수 없습니다."),
     COUPON_ALREADY_USED(HttpStatus.BAD_REQUEST, "쿠폰이 이미 사용되었습니다."),
     COUPON_NOT_USED(HttpStatus.BAD_REQUEST, "쿠폰이 사용되지 않았습니다."),

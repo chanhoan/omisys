@@ -73,9 +73,15 @@ public class AuthService {
     }
 
     public AuthResponse.TokenPair refresh(String oldRefreshToken) {
+        RefreshToken current = refreshTokenService.getRefreshToken(oldRefreshToken);
+        // 교체 전에 조회한다: user 서비스가 실패해도 기존 RT는 소모되지 않는다.
+        UserDto userData = userService.getUserByUsername(current.username());
+        if (userData == null || !current.userId().equals(userData.getUserId())) {
+            throw new AuthException(AuthErrorCode.SIGN_IN_FAIL);
+        }
+
         RefreshToken newRefreshToken = refreshTokenService.rotateRefreshToken(oldRefreshToken);
-        JwtClaim jwtClaim = JwtClaim.create(
-                newRefreshToken.userId(), newRefreshToken.username(), newRefreshToken.role());
+        JwtClaim jwtClaim = JwtClaim.create(userData.getUserId(), userData.getUserName(), userData.getRole());
         String newAccessToken = createAccessToken(jwtClaim);
         return new AuthResponse.TokenPair(newAccessToken, newRefreshToken.tokenValue());
     }
@@ -95,7 +101,7 @@ public class AuthService {
                 USER_ROLE, jwtClaim.getRole());
 
         Date now = new Date(System.currentTimeMillis());
-        long expiresIn = jwtProperties.getAccessTokenExpiresIn() * MILLI_SECOND;
+        long expiresIn = jwtProperties.getAccessTokenExpiresIn();
 
         return Jwts.builder()
                 .claims(claims)

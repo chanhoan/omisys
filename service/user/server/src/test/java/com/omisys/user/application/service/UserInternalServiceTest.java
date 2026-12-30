@@ -1,5 +1,6 @@
 package com.omisys.user.application.service;
 
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import com.omisys.user.domain.model.User;
 import com.omisys.user.domain.model.vo.UserRole;
 import com.omisys.user.domain.repository.UserRepository;
@@ -58,5 +59,34 @@ class UserInternalServiceTest {
                 .isInstanceOf(UserException.class)
                 .satisfies(ex -> assertThat(((UserException) ex).getErrorCode())
                         .isEqualTo(UserErrorCode.USER_NOT_FOUND));
+    }
+
+    @Test
+    void withdrawnUser_isNotFoundByUsernameAndEmail() {
+        User user = mock(User.class);
+        when(user.getIsDeleted()).thenReturn(true);
+        when(userRepository.findByUsername("user1")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail("user1@example.com")).thenReturn(Optional.of(user));
+        UserInternalService service = new UserInternalService(userRepository, userDeviceRepository);
+
+        for (ThrowingCallable call : new ThrowingCallable[]{
+                () -> service.getUserByUsername("user1"),
+                () -> service.getUserByEmail("user1@example.com")}) {
+            assertThatThrownBy(call)
+                    .isInstanceOf(UserException.class)
+                    .satisfies(ex -> assertThat(((UserException) ex).getErrorCode())
+                            .isEqualTo(UserErrorCode.USER_NOT_FOUND));
+        }
+    }
+
+    @Test
+    void nullIsDeleted_isActive() {
+        User user = mock(User.class);
+        when(user.getIsDeleted()).thenReturn(null);
+        when(user.getRole()).thenReturn(UserRole.ROLE_USER);
+        when(userRepository.findByUsername("user1")).thenReturn(Optional.of(user));
+
+        assertThat(new UserInternalService(userRepository, userDeviceRepository)
+                .getUserByUsername("user1")).isNotNull();
     }
 }

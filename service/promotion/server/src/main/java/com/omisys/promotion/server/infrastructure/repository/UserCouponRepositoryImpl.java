@@ -28,4 +28,14 @@ public class UserCouponRepositoryImpl implements UserCouponRepository {
         return jpaUserCouponRepository.findByUserIdAndCouponId(userId, couponId);
     }
 
+    @Override
+    public UserCoupon findByUserIdAndCouponIdForUpdate(Long userId, Long couponId) {
+        return jpaUserCouponRepository.findByUserIdAndCouponIdForUpdate(userId, couponId);
+    }
+
+    @Override
+    public boolean existsByUserIdAndCouponId(Long userId, Long couponId) {
+        return jpaUserCouponRepository.existsByUserIdAndCouponId(userId, couponId);
+    }
+
 }
