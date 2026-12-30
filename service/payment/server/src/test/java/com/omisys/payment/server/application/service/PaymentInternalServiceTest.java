@@ -49,6 +49,7 @@ class PaymentInternalServiceTest {
 
         // ✅ @Value 필드는 스프링 컨텍스트 없이 직접 주입
         ReflectionTestUtils.setField(paymentInternalService, "originalKey", "test-secret-key");
+        ReflectionTestUtils.setField(paymentInternalService, "tossPaymentsUrl", "https://api.tosspayments.com/v1/payments");
         ReflectionTestUtils.setField(paymentInternalService, "SUCCESS_URL", "http://success");
         ReflectionTestUtils.setField(paymentInternalService, "FAIL_URL", "http://fail");
     }

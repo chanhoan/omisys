@@ -2,6 +2,7 @@ package com.omisys.user.application.service;
 
 import com.omisys.user.domain.model.Address;
 import com.omisys.user.domain.model.User;
+import com.omisys.user.domain.model.vo.UserRole;
 import com.omisys.user.domain.repository.AddressRepository;
 import com.omisys.user.domain.repository.UserRepository;
 import com.omisys.user.exception.UserErrorCode;
@@ -10,6 +11,8 @@ import com.omisys.user.presentation.request.AddressRequest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -166,6 +169,78 @@ class AddressServiceTest {
 
         // then
         verify(addressRepository).delete(address);
+    }
+
+    @Test
+    @DisplayName("다른 사용자의 배송지는 수정할 수 없고 ADDRESS_NOT_FOUND")
+    void updateAddress_otherUsersAddress_rejected() {
+        stubCaller(2L, UserRole.ROLE_USER);
+        Address address = stubAddressOwnedBy(1L);
+        AddressRequest.Update request = mock(AddressRequest.Update.class);
+
+        assertThatThrownBy(() -> addressService.updateAddress(2L, 10L, request))
+                .isInstanceOfSatisfying(UserException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(UserErrorCode.ADDRESS_NOT_FOUND));
+
+        verify(address, never()).update(any());
+    }
+
+    @Test
+    @DisplayName("다른 사용자의 배송지는 삭제할 수 없고 ADDRESS_NOT_FOUND")
+    void deleteAddress_otherUsersAddress_rejected() {
+        stubCaller(2L, UserRole.ROLE_USER);
+        stubAddressOwnedBy(1L);
+
+        assertThatThrownBy(() -> addressService.deleteAddress(2L, 10L))
+                .isInstanceOfSatisfying(UserException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(UserErrorCode.ADDRESS_NOT_FOUND));
+
+        verify(addressRepository, never()).delete(any());
+    }
+
+    @Test
+    @DisplayName("소유자는 자신의 배송지를 수정·삭제할 수 있다")
+    void owner_canUpdateAndDelete() {
+        stubCaller(1L, UserRole.ROLE_USER);
+        Address address = stubAddressOwnedBy(1L);
+        AddressRequest.Update request = mock(AddressRequest.Update.class);
+
+        addressService.updateAddress(1L, 10L, request);
+        addressService.deleteAddress(1L, 10L);
+
+        verify(address).update(request);
+        verify(addressRepository).delete(address);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = UserRole.class, names = {"ROLE_ADMIN", "ROLE_MANAGER"})
+    @DisplayName("관리자·매니저는 다른 사용자의 배송지도 수정·삭제할 수 있다")
+    void staff_canUpdateAndDeleteOthers(UserRole role) {
+        stubCaller(2L, role);
+        Address address = stubAddressOwnedBy(1L);
+        AddressRequest.Update request = mock(AddressRequest.Update.class);
+
+        addressService.updateAddress(2L, 10L, request);
+        addressService.deleteAddress(2L, 10L);
+
+        verify(address).update(request);
+        verify(addressRepository).delete(address);
+    }
+
+    private void stubCaller(Long id, UserRole role) {
+        User caller = mock(User.class);
+        lenient().when(caller.getId()).thenReturn(id);
+        lenient().when(caller.getRole()).thenReturn(role);
+        when(userRepository.findById(id)).thenReturn(Optional.of(caller));
+    }
+
+    private Address stubAddressOwnedBy(Long ownerId) {
+        User owner = mock(User.class);
+        lenient().when(owner.getId()).thenReturn(ownerId);
+        Address address = mock(Address.class);
+        lenient().when(address.getUser()).thenReturn(owner);
+        when(addressRepository.findById(10L)).thenReturn(Optional.of(address));
+        return address;
     }
 
     private AddressRequest.Create createRequest(String address, String roadAddress, String jibunAddress, String detailAddress) {

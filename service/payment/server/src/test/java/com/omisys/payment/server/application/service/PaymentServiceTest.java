@@ -63,6 +63,7 @@ class PaymentServiceTest {
                 new ObjectMapper()
         );
         ReflectionTestUtils.setField(paymentService, "originalKey", "test-secret-key");
+        ReflectionTestUtils.setField(paymentService, "tossPaymentUrl", "https://api.tosspayments.com/v1/payments");
     }
 
     @Test
