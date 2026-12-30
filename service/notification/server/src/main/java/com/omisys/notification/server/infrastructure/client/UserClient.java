@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
-@FeignClient(name = "user-service", fallback = UserClientFallback.class)
+@FeignClient(name = "user", fallback = UserClientFallback.class)
 public interface UserClient {
 
     @GetMapping("/internal/users/{userId}/notification-info")

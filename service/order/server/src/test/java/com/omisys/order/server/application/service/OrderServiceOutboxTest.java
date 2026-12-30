@@ -1,5 +1,6 @@
 package com.omisys.order.server.application.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.omisys.common.domain.entity.KafkaTopicConstant;
 import com.omisys.order.server.domain.model.Order;
 import com.omisys.order.server.domain.model.OrderProduct;
@@ -10,6 +11,7 @@ import com.omisys.order.server.domain.repository.OrderProductRepository;
 import com.omisys.order.server.domain.repository.OrderRepository;
 import com.omisys.order.server.infrastructure.client.PaymentClient;
 import com.omisys.order.server.infrastructure.client.ProductClient;
+import com.omisys.order.server.infrastructure.client.PromotionClient;
 import com.omisys.order.server.infrastructure.client.UserClient;
 import com.omisys.order.server.infrastructure.repository.OutboxEventRepository;
 import com.omisys.user_dto.infrastructure.UserDto;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
@@ -38,6 +41,8 @@ class OrderServiceOutboxTest {
     @Mock private OrderProductRepository orderProductRepository;
     @Mock private OutboxEventRepository outboxEventRepository;
     @Mock private OrderCreateService orderCreateService;
+    @Mock private PromotionClient promotionClient;
+    @Spy private ObjectMapper objectMapper = new ObjectMapper();
 
     @InjectMocks private OrderService orderService;
 

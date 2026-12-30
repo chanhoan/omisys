@@ -45,7 +45,7 @@ jobs:
       - name: Build gateway-service jar
         run: |
           chmod +x gradlew
-          ./gradlew :service:gateway:server:clean :service:gateway:server:bootJar
+          ./gradlew :service:gateway:server:clean :common:domain:test :service:gateway:server:test :service:gateway:server:bootJar
 
       - name: Log in to GHCR
         uses: docker/login-action@v3

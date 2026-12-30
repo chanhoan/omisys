@@ -47,7 +47,7 @@ jobs:
       - name: Build product-service jar
         run: |
           chmod +x gradlew
-          ./gradlew :service:product:server:clean :service:product:server:bootJar
+          ./gradlew :service:product:server:clean :common:domain:test :service:product:server:test :service:product:server:bootJar
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
