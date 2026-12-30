@@ -3,11 +3,11 @@ package com.omisys.product.presentation.controller;
 import com.omisys.product.application.product.ProductLockService;
 import com.omisys.product.application.product.ProductService;
 import com.omisys.product.product_dto.ProductDto;
+import com.omisys.product.product_dto.StockDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/internal/products")
@@ -24,13 +24,14 @@ public class ProductInternalController {
     }
 
     @PostMapping("/reduce-stock")
-    public void updateStock(@RequestBody Map<String, Integer> productQuantities) {
-        productLockService.reduceStock(productQuantities);
+    public void updateStock(@RequestBody StockDto.Reduce request) {
+        productLockService.reduceStock(request.getOrderNo(), request.getProductQuantities());
     }
 
     @PostMapping("/rollback-stock")
-    public void rollbackStock(@RequestBody Map<String, Integer> productQuantities) {
-        productLockService.rollbackStock(productQuantities);
+    public void rollbackStock(@RequestBody StockDto.Rollback request) {
+        productLockService.rollbackStock(
+                request.getOrderNo(), request.getProductQuantities(), request.isOrderCommitted());
     }
 
 }

@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j(topic = "DeliveryService")
 @Service
@@ -66,7 +67,7 @@ public class DeliveryService {
     }
 
     public Long registerInvoice(Long deliveryId, String courierCode, String invoiceNumber) {
-        Delivery delivery = findDelivery(deliveryId);
+        Delivery delivery = lockDelivery(deliveryId);
         Courier courier = Courier.valueOf(courierCode);
         delivery.startShipping(courier, invoiceNumber);
         saveTrackingAndOutbox(delivery, DeliveryState.SHIPPING, "송장 등록: " + invoiceNumber);
@@ -74,7 +75,7 @@ public class DeliveryService {
     }
 
     public Long updateState(Long deliveryId, String stateCode) {
-        Delivery delivery = findDelivery(deliveryId);
+        Delivery delivery = lockDelivery(deliveryId);
         DeliveryState next = DeliveryState.valueOf(stateCode);
 
         switch (next) {
@@ -93,6 +94,41 @@ public class DeliveryService {
         Delivery delivery = deliveryRepository.findByOrderId(orderId)
                 .orElseThrow(() -> new DeliveryException(DeliveryErrorCode.DELIVERY_NOT_FOUND));
         return DeliveryMapper.toGetResponse(delivery);
+    }
+
+    /** 주문 취소에 맞춰 배송을 취소한다. 고객 알림은 주문 이벤트로 이미 나가므로 다시 발행하지 않는다. */
+    public void cancelByOrder(NotificationOrderDto canceledOrder) {
+        Long orderId = canceledOrder.getOrderId();
+        Optional<Long> deliveryId = deliveryRepository.findIdByOrderId(orderId);
+        if (deliveryId.isEmpty()) {
+            // 결제된 적이 없으면 배송이 생길 일도 없다
+            if (Boolean.FALSE.equals(canceledOrder.getPaid())) {
+                return;
+            }
+            // 뒤늦은 결제 완료 이벤트가 배송을 만들지 못하도록 취소된 배송을 남긴다
+            Delivery canceled = Delivery.create(orderId, canceledOrder.getUserId());
+            canceled.cancel();
+            deliveryRepository.save(canceled);
+            return;
+        }
+
+        Delivery delivery = lockDelivery(deliveryId.get());
+        switch (delivery.getState()) {
+            case READY_FOR_SHIPMENT -> {
+                delivery.cancel();
+                trackingHistoryRepository.save(
+                        DeliveryTrackingHistory.of(delivery, DeliveryState.CANCELED, "주문 취소"));
+            }
+            case CANCELED -> log.info("이미 취소된 배송. orderId={}", orderId);
+            default -> log.error("취소된 주문의 배송이 이미 시작됨 — 수동 회수 필요. orderId={} state={}",
+                    orderId, delivery.getState());
+        }
+    }
+
+    // 상태를 바꾸는 쪽은 잠그고 읽어야 주문 취소와 송장 등록이 서로를 덮어쓰지 않는다
+    private Delivery lockDelivery(Long deliveryId) {
+        return deliveryRepository.findByIdForUpdate(deliveryId)
+                .orElseThrow(() -> new DeliveryException(DeliveryErrorCode.DELIVERY_NOT_FOUND));
     }
 
     private Delivery findDelivery(Long deliveryId) {

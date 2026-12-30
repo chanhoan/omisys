@@ -1,6 +1,7 @@
 package com.omisys.user.infrastructure.repository;
 
 import com.omisys.user.domain.model.PointHistory;
+import com.omisys.user.domain.model.vo.PointHistoryType;
 import com.omisys.user.domain.repository.PointHistoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -28,6 +29,12 @@ public class PointHistoryRepositoryImpl implements PointHistoryRepository {
     @Override
     public Optional<PointHistory> findById(Long pointHistoryId) {
         return jpaPointHistoryRepository.findById(pointHistoryId);
+    }
+
+    @Override
+    public Optional<PointHistory> findFirstByUserIdAndOrderIdAndType(
+            Long userId, Long orderId, PointHistoryType type) {
+        return jpaPointHistoryRepository.findFirstByUserIdAndOrderIdAndType(userId, orderId, type);
     }
 
     @Override

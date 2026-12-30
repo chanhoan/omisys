@@ -21,8 +21,13 @@ public class PaymentInternalController {
     }
 
     @PostMapping("/cancel")
-    public void cancelPayment(@RequestBody PaymentRequest.Cancel cancelRequest) {
-        paymentInternalService.cancelPayment(cancelRequest);
+    public PaymentInternalDto.SettleResult cancelPayment(@RequestBody PaymentRequest.Cancel cancelRequest) {
+        return paymentInternalService.cancelPayment(cancelRequest);
+    }
+
+    @PostMapping("/{orderId}/expire")
+    public PaymentInternalDto.SettleResult expirePayment(@PathVariable Long orderId) {
+        return paymentInternalService.expirePayment(orderId);
     }
 
     @GetMapping("/{orderId}")

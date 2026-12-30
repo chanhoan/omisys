@@ -18,9 +18,16 @@ public class PaymentClientFallback implements PaymentClient {
     }
 
     @Override
-    public void cancelPayment(PaymentInternalDto.Cancel cancelRequest) {
-        // 보상 경로: 예외를 던지지 않음
-        log.error("[CB] PaymentClient.cancelPayment 호출 실패 (CB open) — 수동 복구 필요. orderId={}", cancelRequest.getOrderId());
+    public PaymentInternalDto.SettleResult cancelPayment(PaymentInternalDto.Cancel cancelRequest) {
+        // 환불 실패를 숨기면 돈을 돌려주지 않은 채 주문만 취소된다
+        log.error("[CB] PaymentClient.cancelPayment 호출 실패 - orderId={}", cancelRequest.getOrderId());
+        throw new OrderException(OrderErrorCode.SERVICE_UNAVAILABLE);
+    }
+
+    @Override
+    public PaymentInternalDto.SettleResult expirePayment(Long orderId) {
+        log.error("[CB] PaymentClient.expirePayment 호출 실패 - orderId={}", orderId);
+        throw new OrderException(OrderErrorCode.SERVICE_UNAVAILABLE);
     }
 
     @Override

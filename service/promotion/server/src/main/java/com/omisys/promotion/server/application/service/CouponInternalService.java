@@ -47,10 +47,7 @@ public class CouponInternalService {
             throw new PromotionException(PromotionErrorCode.USER_COUPON_NOT_FOUND);
         }
 
-        if (!userCoupon.getIsUsed()) {
-            throw new PromotionException(PromotionErrorCode.COUPON_NOT_USED);
-        }
-
+        // 이미 미사용이면 환불이 끝난 것이다. 주문 취소를 재시도할 수 있도록 성공으로 본다
         userCoupon.updateIsUsed(false);
     }
 

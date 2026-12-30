@@ -2,6 +2,7 @@ package com.omisys.product.application.product;
 
 import com.omisys.product.application.dto.ImgDto;
 import com.omisys.product.domain.model.Product;
+import com.omisys.product.domain.repository.jpa.OrderStockRepository;
 import com.omisys.product.domain.repository.jpa.ProductRepository;
 import com.omisys.product.exception.ProductErrorCode;
 import com.omisys.product.exception.ProductException;
@@ -34,6 +35,9 @@ class ProductServiceTest {
 
     @Mock
     private ProductRepository productRepository;
+
+    @Mock
+    private OrderStockRepository orderStockRepository;
 
     @InjectMocks
     private ProductService productService;
@@ -200,7 +204,7 @@ class ProductServiceTest {
         req.put(productId.toString(), 3);
 
         // when
-        productService.reduceStock(req);
+        productService.reduceStock("S1", req);
 
         // then
         verify(productRepository, times(1)).save(product);
@@ -235,7 +239,7 @@ class ProductServiceTest {
         req.put(productId.toString(), 3);
 
         // when & then
-        assertThatThrownBy(() -> productService.reduceStock(req))
+        assertThatThrownBy(() -> productService.reduceStock("S1", req))
                 .isInstanceOf(ProductException.class)
                 .extracting(ex -> ((ProductException) ex).getErrorCode())
                 .isEqualTo(ProductErrorCode.STOCK_NOT_AVAILABLE);
@@ -265,14 +269,14 @@ class ProductServiceTest {
                 .tags(List.of("tag"))
                 .build();
 
-        when(productRepository.findByProductIdAndIsDeletedFalse(productId)).thenReturn(Optional.of(product));
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(productRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0, Product.class));
 
         LinkedHashMap<String, Integer> req = new LinkedHashMap<>();
         req.put(productId.toString(), 3);
 
         // when
-        productService.rollbackStock(req);
+        productService.rollbackStock("S1", req, true);
 
         // then
         verify(productRepository, times(1)).save(product);

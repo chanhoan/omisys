@@ -12,6 +12,7 @@ import com.omisys.payment.server.domain.repository.PaymentHistoryRepository;
 import com.omisys.payment.server.domain.repository.PaymentRepository;
 import com.omisys.payment.server.exception.PaymentErrorCode;
 import com.omisys.payment.server.exception.PaymentException;
+import com.omisys.payment.server.infrastructure.client.TossStatusClient;
 import com.omisys.payment.server.presentation.request.PaymentRequest;
 import com.omisys.payment.server.presentation.response.PaymentResponse;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,7 +61,8 @@ class PaymentServiceTest {
                 paymentHistoryRepository,
                 outboxEventRepository,
                 restTemplateBuilder,
-                new ObjectMapper()
+                new ObjectMapper(),
+                mock(TossStatusClient.class)
         );
         ReflectionTestUtils.setField(paymentService, "originalKey", "test-secret-key");
         ReflectionTestUtils.setField(paymentService, "tossPaymentUrl", "https://api.tosspayments.com/v1/payments");
@@ -71,7 +73,7 @@ class PaymentServiceTest {
     void paymentSuccess_savesOutboxEvent() {
         // given
         Payment payment = buildPayment(99L, 10L, 1L, 10000L);
-        when(paymentRepository.findByPaymentKey("pay_key_123")).thenReturn(Optional.of(payment));
+        when(paymentRepository.findByPaymentKeyForUpdate("pay_key_123")).thenReturn(Optional.of(payment));
         when(restTemplate.exchange(anyString(), eq(HttpMethod.POST),
                 any(HttpEntity.class), eq(Object.class)))
                 .thenReturn(ResponseEntity.ok().build());
@@ -103,7 +105,7 @@ class PaymentServiceTest {
     void paymentSuccess_outboxPayloadContainsSuccessTrue() throws Exception {
         // given
         Payment payment = buildPayment(99L, 10L, 1L, 10000L);
-        when(paymentRepository.findByPaymentKey("pay_key_123")).thenReturn(Optional.of(payment));
+        when(paymentRepository.findByPaymentKeyForUpdate("pay_key_123")).thenReturn(Optional.of(payment));
         when(restTemplate.exchange(anyString(), eq(HttpMethod.POST),
                 any(HttpEntity.class), eq(Object.class)))
                 .thenReturn(ResponseEntity.ok().build());
@@ -122,7 +124,7 @@ class PaymentServiceTest {
     void paymentSuccess_doesNotCallKafkaDirectly() {
         // given
         Payment payment = buildPayment(99L, 10L, 1L, 10000L);
-        when(paymentRepository.findByPaymentKey("pay_key_123")).thenReturn(Optional.of(payment));
+        when(paymentRepository.findByPaymentKeyForUpdate("pay_key_123")).thenReturn(Optional.of(payment));
         when(restTemplate.exchange(anyString(), eq(HttpMethod.POST),
                 any(HttpEntity.class), eq(Object.class)))
                 .thenReturn(ResponseEntity.ok().build());
@@ -138,7 +140,7 @@ class PaymentServiceTest {
     @DisplayName("paymentSuccess: paymentKey로 결제를 못 찾으면 PAYMENT_NOT_FOUND")
     void paymentSuccess_not_found_throws() {
         // given
-        when(paymentRepository.findByPaymentKey("x")).thenReturn(Optional.empty());
+        when(paymentRepository.findByPaymentKeyForUpdate("x")).thenReturn(Optional.empty());
 
         // when & then
         assertThatThrownBy(() -> paymentService.paymentSuccess("x"))

@@ -5,6 +5,7 @@ import com.omisys.payment.server.domain.model.Payment;
 import com.omisys.payment.server.domain.repository.OutboxEventRepository;
 import com.omisys.payment.server.domain.repository.PaymentHistoryRepository;
 import com.omisys.payment.server.domain.repository.PaymentRepository;
+import com.omisys.payment.server.infrastructure.client.TossStatusClient;
 import com.omisys.payment.server.presentation.request.PaymentRequest;
 import com.omisys.payment.server.presentation.response.PaymentResponse;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -49,6 +51,7 @@ class TossBaseUrlTest {
                 .withBean(PaymentRepository.class, () -> paymentRepository)
                 .withBean(PaymentHistoryRepository.class, () -> mock(PaymentHistoryRepository.class))
                 .withBean(OutboxEventRepository.class, () -> mock(OutboxEventRepository.class))
+                .withBean(TossStatusClient.class, () -> mock(TossStatusClient.class))
                 .withBean(PaymentService.class)
                 .withBean(PaymentInternalService.class);
     }
@@ -61,8 +64,8 @@ class TossBaseUrlTest {
         create.setAmount(10000L);
         Payment payment = Payment.create(create, "toss-order-id");
         payment.setPaymentKey("key1");
-        when(paymentRepository.findByPaymentKey("key1")).thenReturn(Optional.of(payment));
-        when(paymentRepository.findByOrderId(10L)).thenReturn(Optional.of(payment));
+        when(paymentRepository.findByPaymentKeyForUpdate("key1")).thenReturn(Optional.of(payment));
+        when(paymentRepository.findAllByOrderIdForUpdate(10L)).thenReturn(List.of(payment));
         when(restTemplate.exchange(any(String.class), eq(HttpMethod.POST), any(HttpEntity.class),
                 eq(PaymentResponse.CreateResponse.class)))
                 .thenReturn(ResponseEntity.ok(PaymentResponse.CreateResponse.builder()

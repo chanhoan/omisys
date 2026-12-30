@@ -10,6 +10,9 @@ public enum OrderErrorCode {
     ORDER_NOT_FOUND(HttpStatus.NOT_FOUND, "존재하지 않는 주문입니다."),
     ORDER_CANNOT_CANCEL_WHILE_SHIPPING(HttpStatus.FORBIDDEN, "배송이 시작된 주문은 취소할 수 없습니다. : [%s]"),
     ORDER_CANNOT_DELETE(HttpStatus.FORBIDDEN, "구매 확정된 주문 내역만 삭제 가능합니다. : [%s]"),
+    ORDER_CANCELED(HttpStatus.CONFLICT, "취소된 주문은 변경할 수 없습니다. : [%s]"),
+    ORDER_AMOUNT_NOT_POSITIVE(HttpStatus.BAD_REQUEST, "쿠폰과 포인트를 적용한 결제 금액이 0원보다 커야 합니다."),
+    ORDER_PAYMENT_NOT_FOUND(HttpStatus.CONFLICT, "환불할 결제 정보를 찾을 수 없습니다. : [%s]"),
     INSUFFICIENT_POINT(HttpStatus.BAD_REQUEST, "포인트가 부족합니다."),
     ADDRESS_MISMATCH(HttpStatus.BAD_REQUEST, "배송지 정보가 사용자가 등록한 배송지와 일치하지 않습니다. : [%s]"),
     ORDER_NO_GENERATION_FAILED(

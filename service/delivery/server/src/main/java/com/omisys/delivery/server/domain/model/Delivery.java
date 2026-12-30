@@ -15,7 +15,9 @@ import java.util.List;
 @Builder(access = AccessLevel.PROTECTED)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PROTECTED)
-@Table(name = "P_DELIVERY")
+// 결제 완료와 주문 취소 이벤트가 동시에 와도 주문당 배송은 하나만 생기게 한다
+@Table(name = "P_DELIVERY",
+        uniqueConstraints = @UniqueConstraint(columnNames = "order_id", name = "UK_DELIVERY_ORDER_ID"))
 @SQLRestriction("is_deleted = false")
 public class Delivery extends BaseEntity {
 

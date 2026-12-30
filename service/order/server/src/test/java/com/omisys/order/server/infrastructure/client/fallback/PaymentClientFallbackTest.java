@@ -30,12 +30,11 @@ class PaymentClientFallbackTest {
     }
 
     @Test
-    @DisplayName("cancelPayment fallback - 보상 경로이므로 예외 없이 반환")
-    void cancelPayment_fallback_noException() {
-        // cancelPayment fallback은 보상 경로 — 예외 없이 로깅만 하고 반환해야 함
+    @DisplayName("cancelPayment·expirePayment fallback - 환불 실패를 숨기지 않고 예외 발생")
+    void cancelAndExpire_fallback_throwServiceUnavailable() {
         PaymentInternalDto.Cancel request = new PaymentInternalDto.Cancel(1L, "서비스 장애 취소");
-        fallback.cancelPayment(request);
-        // 예외가 발생하지 않으면 테스트 통과
+        assertThatThrownBy(() -> fallback.cancelPayment(request)).isInstanceOf(OrderException.class);
+        assertThatThrownBy(() -> fallback.expirePayment(1L)).isInstanceOf(OrderException.class);
     }
 
     @Test

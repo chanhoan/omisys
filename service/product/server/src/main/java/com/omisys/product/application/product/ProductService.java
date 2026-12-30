@@ -1,8 +1,11 @@
 package com.omisys.product.application.product;
 
 import com.omisys.product.application.dto.ImgDto;
+import com.omisys.product.domain.model.OrderStock;
+import com.omisys.product.domain.model.OrderStockStatus;
 import com.omisys.product.domain.model.Product;
 import com.omisys.product.domain.model.SortOption;
+import com.omisys.product.domain.repository.jpa.OrderStockRepository;
 import com.omisys.product.domain.repository.jpa.ProductRepository;
 import com.omisys.product.exception.ProductErrorCode;
 import com.omisys.product.exception.ProductException;
@@ -20,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -28,6 +32,7 @@ import java.util.UUID;
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private final OrderStockRepository orderStockRepository;
     private final ReviewClient reviewClient;
 
     @Transactional
@@ -62,8 +67,16 @@ public class ProductService {
         return ProductResponse.fromEntity(product);
     }
 
+    /** 같은 주문번호의 차감은 한 번만 적용하고, 이미 복구된 주문의 늦은 차감은 거절한다. */
     @Transactional
-    public void reduceStock(Map<String, Integer> productQuantities) {
+    public void reduceStock(String orderNo, Map<String, Integer> productQuantities) {
+        Optional<OrderStock> processed = orderStockRepository.findById(orderNo);
+        if (processed.isPresent()) {
+            if (processed.get().getStatus() == OrderStockStatus.RESTORED) {
+                throw new ProductException(ProductErrorCode.STOCK_ALREADY_RESTORED);
+            }
+            return;
+        }
         log.info(productQuantities.toString());
         productQuantities.forEach((productId, value) -> {
             log.info(productId, value);
@@ -73,16 +86,32 @@ public class ProductService {
             product.updateStock(reduceCount);
             productRepository.save(product);
         });
+        orderStockRepository.save(new OrderStock(orderNo, OrderStockStatus.DEDUCTED));
     }
 
+    /** 같은 주문번호의 복구는 한 번만 적용한다. */
     @Transactional
-    public void rollbackStock(Map<String, Integer> productQuantities) {
-        productQuantities.forEach((productId, value) -> {
-            int rollbackCount = value;
-            Product product = getSavedProduct(UUID.fromString(productId));
-            product.rollbackStock(rollbackCount);
-            productRepository.save(product);
-        });
+    public void rollbackStock(String orderNo, Map<String, Integer> productQuantities, boolean orderCommitted) {
+        if (orderStockRepository.existsById(orderNo)) {
+            if (orderStockRepository.markRestored(orderNo) == 1) {
+                restoreStock(productQuantities);
+            }
+            return;
+        }
+        // 기록이 없을 때: 커밋된 주문이면 기록 도입 전에 차감된 주문이고, 아니면 차감이 아직 도착하지 않은 주문이다
+        if (orderCommitted) {
+            restoreStock(productQuantities);
+        }
+        orderStockRepository.save(new OrderStock(orderNo, OrderStockStatus.RESTORED));
+    }
+
+    // 판매 중단(삭제)된 상품 때문에 주문 취소가 영영 실패하지 않도록 삭제 여부와 무관하게 복구한다
+    private void restoreStock(Map<String, Integer> productQuantities) {
+        productQuantities.forEach((productId, rollbackCount) ->
+                productRepository.findById(UUID.fromString(productId)).ifPresentOrElse(product -> {
+                    product.rollbackStock(rollbackCount);
+                    productRepository.save(product);
+                }, () -> log.error("재고를 복구할 상품이 없음: productId={} quantity={}", productId, rollbackCount)));
     }
 
     public ProductDetailResponse getProductDetail(UUID productId) {

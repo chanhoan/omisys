@@ -67,6 +67,18 @@ public class PaymentInternalDto {
 
     }
 
+    /** 결제 취소·만료 요청의 결과. 호출 실패는 이 값이 아니라 5xx로 알린다. */
+    public enum SettleResult {
+        /** 결제가 완료되어 있어 만료하지 않았다 */
+        PAID,
+        /** 환불했거나 이미 취소되어 있다. 결제됐던 적이 있을 수 있다 */
+        CANCELED,
+        /** 결제된 적 없는 세션을 닫았다 */
+        UNPAID,
+        /** 주문에 결제 정보가 없다 */
+        NOT_FOUND
+    }
+
     public enum PaymentState {
         PAYMENT, PENDING, FAILED, CANCEL, REFUND_PENDING, REFUND
 

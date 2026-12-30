@@ -2,6 +2,8 @@ package com.omisys.payment.server.presentation.controller;
 
 import com.omisys.common.domain.response.ApiResponse;
 import com.omisys.payment.server.application.service.PaymentService;
+import com.omisys.payment.server.exception.PaymentErrorCode;
+import com.omisys.payment.server.exception.PaymentException;
 import com.omisys.payment.server.presentation.response.PaymentResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,8 +34,17 @@ public class PaymentController {
 
     @GetMapping("/payments/success")
     public ResponseEntity<Void> paymentSuccess(@RequestParam String paymentKey) {
-        PaymentResponse.Get response = paymentService.paymentSuccess(paymentKey);
-        return redirectToFrontend("success", response.getOrderId().toString(), null);
+        // 브라우저가 직접 여는 주소라 오류 응답 대신 결과 화면으로 보낸다
+        try {
+            PaymentResponse.Get response = paymentService.paymentSuccess(paymentKey);
+            return redirectToFrontend("success", response.getOrderId().toString(), null);
+        } catch (PaymentException e) {
+            log.error("결제 승인 처리 실패: {}", e.getErrorCode());
+            return redirectToFrontend("fail", null, e.getErrorCode().getMessage());
+        } catch (RuntimeException e) {
+            log.error("결제 승인 처리 중 예상하지 못한 오류", e);
+            return redirectToFrontend("fail", null, PaymentErrorCode.INVALID_PARAMETER.getMessage());
+        }
     }
 
     @GetMapping("/payments/fail")

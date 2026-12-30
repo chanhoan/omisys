@@ -9,6 +9,9 @@ Apply each script to its owning service database before deploying application co
 5. `user/20260709-seed-admin-account.sql` to the user-service MySQL database — replace `:BCRYPT_HASH` with a freshly generated BCrypt hash before running; never commit the real hash or plaintext password.
 
 6. `user/20260903-address-structured-columns.sql` to the user-service MySQL database ??adds nullable structured road-address columns to `p_address`; run it before deploying user-service code that reads those columns.
+7. `product/20261230-order-stock.sql` to the product-service MySQL database — creates `p_order_stock`, which records stock deduction and restoration per order number. Run it before deploying product. Re-running it does nothing.
+8. `delivery/20261230-delivery-order-unique.sql` to the delivery-service MySQL database — one delivery per order. Run it before deploying delivery. It first lists orders that already have several deliveries; if any appear, the `ALTER` fails and changes nothing, so remove the extra rows and run it again.
+9. `order/20261230-retire-stale-outbox.sql` to the order-service MySQL database — **run it immediately before deploying the order service that enables the outbox poller**, otherwise every notification accumulated so far is sent at once. Get `:LAST_STALE_ID` with the query in the file and write the value down: re-running with the same value never touches events created after the deploy, but a freshly queried value would.
 
 Manual procedures (documents, not scripts):
 
@@ -16,6 +19,6 @@ Manual procedures (documents, not scripts):
 
 Schema credentials come from the environment, not from placeholders in the file. `mysql/01-init-schemas.sh` reads three variables per service — `<SVC>_MYSQL_DATABASE`, `<SVC>_MYSQL_USER` and `<SVC>_MYSQL_PASSWORD` for each of `USER`, `PRODUCT`, `ORDER`, `PAYMENT`, `PROMOTION`, `REVIEW`, `NOTIFICATION` and `DELIVERY`. These are the same names the application services already use in `docker-compose.yml`, so one `.env` feeds both. Database and user default to `omisys_<svc>` when unset; a missing password aborts startup rather than creating an account with a wrong one.
 
-Placeholder substitution: values written as `:NAME` are placeholders, never real secrets — substitute them at deploy time and keep the real values out of the repository. `user/20260709-seed-admin-account.sql` uses `:BCRYPT_HASH`.
+Placeholder substitution: values written as `:NAME` are placeholders, never real secrets — substitute them at deploy time and keep the real values out of the repository. `user/20260709-seed-admin-account.sql` uses `:BCRYPT_HASH`, `order/20261230-retire-stale-outbox.sql` uses `:LAST_STALE_ID`.
 
 The repository does not currently run Flyway or Liquibase, so these scripts are operational migrations and are not applied automatically.

@@ -5,8 +5,8 @@ import com.omisys.payment.server.domain.model.PaymentHistory;
 import com.omisys.payment.server.domain.model.PaymentState;
 import com.omisys.payment.server.domain.repository.PaymentHistoryRepository;
 import com.omisys.payment.server.domain.repository.PaymentRepository;
-import com.omisys.payment.server.exception.PaymentErrorCode;
-import com.omisys.payment.server.exception.PaymentException;
+import com.omisys.payment.payment_dto.dto.PaymentInternalDto.SettleResult;
+import com.omisys.payment.server.infrastructure.client.TossStatusClient;
 import com.omisys.payment.server.presentation.request.PaymentRequest;
 import com.omisys.payment.server.presentation.response.PaymentResponse;
 import org.junit.jupiter.api.*;
@@ -19,7 +19,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.client.RestTemplate;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Optional;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -44,7 +44,9 @@ class PaymentInternalServiceTest {
         paymentInternalService = new PaymentInternalService(
                 paymentRepository,
                 paymentHistoryRepository,
-                restTemplateBuilder
+                restTemplateBuilder,
+                mock(PaymentService.class),
+                mock(TossStatusClient.class)
         );
 
         // ✅ @Value 필드는 스프링 컨텍스트 없이 직접 주입
@@ -128,8 +130,9 @@ class PaymentInternalServiceTest {
 
         Payment payment = Payment.create(create, "toss-order-id-123");
         payment.setPaymentKey("pay_key_123");
+        payment.setState(PaymentState.PAYMENT);
 
-        when(paymentRepository.findByOrderId(10L)).thenReturn(Optional.of(payment));
+        when(paymentRepository.findAllByOrderIdForUpdate(10L)).thenReturn(List.of(payment));
 
         when(restTemplate.exchange(
                 eq("https://api.tosspayments.com/v1/payments/pay_key_123/cancel"),
@@ -150,7 +153,6 @@ class PaymentInternalServiceTest {
         assertThat(history.getCancelReason()).isEqualTo("user cancel");
 
         assertThat(payment.getState()).isEqualTo(PaymentState.CANCEL);
-        verify(paymentRepository).save(payment);
 
         ArgumentCaptor<HttpEntity> requestCaptor = ArgumentCaptor.forClass(HttpEntity.class);
         verify(restTemplate).exchange(
@@ -164,22 +166,16 @@ class PaymentInternalServiceTest {
     }
 
     @Test
-    @DisplayName("cancelPayment: orderId로 Payment를 못 찾으면 PAYMENT_NOT_FOUND")
-    void cancelPayment_not_found_throws() {
+    @DisplayName("cancelPayment: 결제 행이 없으면 호출 실패와 구분되도록 NOT_FOUND를 돌려준다")
+    void cancelPayment_not_found_returns_not_found() {
         // given
         PaymentRequest.Cancel request = new PaymentRequest.Cancel();
         request.setOrderId(10L);
         request.setCancelReason("x");
 
-        when(paymentRepository.findByOrderId(10L)).thenReturn(Optional.empty());
+        when(paymentRepository.findAllByOrderIdForUpdate(10L)).thenReturn(List.of());
 
         // when & then
-        assertThatThrownBy(() -> paymentInternalService.cancelPayment(request))
-                .isInstanceOf(PaymentException.class)
-                .satisfies(ex -> {
-                    PaymentException pe = (PaymentException) ex;
-                    assertThat(pe.getStatusName()).isEqualTo(PaymentErrorCode.PAYMENT_NOT_FOUND.getMessage());
-                    assertThat(pe.getMessage()).isEqualTo(PaymentErrorCode.PAYMENT_NOT_FOUND.getStatus().name());
-                });
+        assertThat(paymentInternalService.cancelPayment(request)).isEqualTo(SettleResult.NOT_FOUND);
     }
 }
