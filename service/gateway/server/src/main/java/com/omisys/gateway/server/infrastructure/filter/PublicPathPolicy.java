@@ -1,9 +1,11 @@
 package com.omisys.gateway.server.infrastructure.filter;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * 인증 없이 통과시킬 경로를 한 곳에서 정한다.
@@ -25,9 +27,11 @@ public class PublicPathPolicy {
             "/api/products/search",
             "/api/products/detail",
             "/api/preorders/search",
-            "/api/categories/search",
-            "/api/events"
+            "/api/categories/search"
     );
+
+    /** 조회만 공개한다. 같은 경로의 등록·수정·삭제는 로그인이 필요해 접두사가 아니라 메서드와 전체 경로로 가른다. */
+    private static final Pattern PUBLIC_READ_PATHS = Pattern.compile("/api/reviews|/api/events(/[^/]+)?");
 
     /** OpenAPI 문서와 Swagger UI. 열어 둘지는 프로파일이 정한다. */
     private static final List<String> API_DOCS_PATHS = List.of(
@@ -47,8 +51,11 @@ public class PublicPathPolicy {
         this.apiDocsPublic = apiDocsPublic;
     }
 
-    public boolean isPublic(String path) {
+    public boolean isPublic(HttpMethod method, String path) {
         if (PUBLIC_PATHS.stream().anyMatch(path::startsWith)) {
+            return true;
+        }
+        if (HttpMethod.GET.equals(method) && PUBLIC_READ_PATHS.matcher(path).matches()) {
             return true;
         }
         return apiDocsPublic && API_DOCS_PATHS.stream().anyMatch(path::startsWith);

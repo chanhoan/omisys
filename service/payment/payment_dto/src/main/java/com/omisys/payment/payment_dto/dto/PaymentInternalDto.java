@@ -19,6 +19,17 @@ public class PaymentInternalDto {
 
     }
 
+    /** 결제창 재요청의 결과. 이미 결제됐거나 취소가 시작된 주문이면 payable이 false이고 checkoutUrl은 없다. */
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class Checkout {
+
+        private boolean payable;
+        private String checkoutUrl;
+
+    }
+
     @Getter
     @Setter
     @AllArgsConstructor

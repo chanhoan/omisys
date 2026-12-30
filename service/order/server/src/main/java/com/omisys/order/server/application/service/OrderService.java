@@ -18,6 +18,7 @@ import com.omisys.order.server.infrastructure.client.ProductClient;
 import com.omisys.order.server.infrastructure.client.PromotionClient;
 import com.omisys.order.server.infrastructure.client.UserClient;
 import com.omisys.order.server.infrastructure.repository.OutboxEventRepository;
+import com.omisys.order.server.presentation.response.OrderCreateResponse;
 import com.omisys.order.server.presentation.response.OrderResponse;
 import com.omisys.payment.payment_dto.dto.PaymentInternalDto;
 import com.omisys.payment.payment_dto.dto.PaymentInternalDto.Cancel;
@@ -62,6 +63,7 @@ public class OrderService {
     private final OrderProductRepository orderProductRepository;
     private final OutboxEventRepository outboxEventRepository;
     private final OrderCreateService orderCreateService;
+    private final PreOrderSlotService preOrderSlotService;
     private static final String POINT_HISTORY_TYPE_REFUND = "환불";
     private static final String POINT_DESCRIPTION_ORDER_CANCEL = "주문 취소";
     private static final String CANCEL_REASON = "단순 변심";
@@ -121,6 +123,7 @@ public class OrderService {
         }
         refundCoupons(order);
         order.cancel();
+        preOrderSlotService.releaseByCanceledOrder(order);
         saveOutboxEvent(order, order.getUserId(), OrderState.CANCELED, paid);
     }
 
@@ -151,6 +154,43 @@ public class OrderService {
             saveOutboxEvent(order, userId, state, null);
         }
 
+        return orderId;
+    }
+
+    /** 배송 서비스가 알린 진행 상태를 반영한다. 고객 알림은 배송 이벤트로 이미 나가므로 다시 발행하지 않는다. */
+    @Transactional
+    public void applyDeliveryState(Long orderId, OrderState deliveryState) {
+        // 삭제된 주문은 조회되지 않는다. 구매 확정 뒤에만 지울 수 있어 반영할 것도 없다
+        orderRepository.findByIdForUpdate(orderId).ifPresent(order -> order.advanceDelivery(deliveryState));
+    }
+
+    /** 결제 대기 주문의 결제창 주소를 다시 준다. 주문 잠금을 쥔 채 요청해 취소·만료와 겹치지 않게 한다. */
+    @Transactional
+    public OrderCreateResponse checkout(Long userId, Long orderId) {
+        Order order = lockOrder(orderId);
+        order.validateOwner(userId);
+        if (order.getState() != OrderState.PENDING_PAYMENT) {
+            throw new OrderException(OrderErrorCode.ORDER_NOT_AWAITING_PAYMENT, orderId);
+        }
+
+        // 결제 서비스는 email을 쓰지 않는다
+        PaymentInternalDto.Checkout checkout = paymentClient.checkout(new PaymentInternalDto.Create(
+                userId, orderId, order.getOrderNo(), null, order.getTotalRealAmount().longValue()));
+        if (checkout != null && !checkout.isPayable()) {
+            throw new OrderException(OrderErrorCode.ORDER_NOT_AWAITING_PAYMENT, orderId);
+        }
+        if (checkout == null || checkout.getCheckoutUrl() == null || checkout.getCheckoutUrl().isBlank()) {
+            throw new OrderException(OrderErrorCode.SERVICE_UNAVAILABLE);
+        }
+        return OrderCreateResponse.of(orderId, checkout.getCheckoutUrl());
+    }
+
+    @Transactional
+    public Long confirmPurchase(Long userId, Long orderId) {
+        Order order = lockOrder(orderId);
+        order.validateOwner(userId);
+        order.confirmPurchase();
+        saveOutboxEvent(order, userId, OrderState.PURCHASE_CONFIRMED, null);
         return orderId;
     }
 

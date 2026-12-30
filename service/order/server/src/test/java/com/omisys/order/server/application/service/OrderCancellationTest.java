@@ -5,13 +5,17 @@ import com.omisys.common.domain.entity.KafkaTopicConstant;
 import com.omisys.order.order_dto.dto.NotificationOrderDto;
 import com.omisys.order.order_dto.dto.OrderCreateRequest;
 import com.omisys.order.order_dto.dto.OrderProductInfo;
+import com.omisys.order.order_dto.dto.PreOrderReservationDto;
 import com.omisys.order.server.OrderApplication;
 import com.omisys.order.server.domain.model.Order;
 import com.omisys.order.server.domain.model.OrderProduct;
+import com.omisys.order.server.domain.model.PreOrderReservation;
 import com.omisys.order.server.domain.model.outbox.OutboxEvent;
 import com.omisys.order.server.domain.model.vo.OrderState;
+import com.omisys.order.server.domain.model.vo.OrderType;
 import com.omisys.order.server.domain.repository.OrderProductRepository;
 import com.omisys.order.server.domain.repository.OrderRepository;
+import com.omisys.order.server.domain.repository.PreOrderReservationRepository;
 import com.omisys.order.server.exception.OrderErrorCode;
 import com.omisys.order.server.exception.OrderException;
 import com.omisys.order.server.infrastructure.client.PaymentClient;
@@ -19,18 +23,23 @@ import com.omisys.order.server.infrastructure.client.ProductClient;
 import com.omisys.order.server.infrastructure.client.PromotionClient;
 import com.omisys.order.server.infrastructure.client.UserClient;
 import com.omisys.order.server.infrastructure.repository.OutboxEventRepository;
+import com.omisys.order.server.presentation.response.OrderCreateResponse;
+import com.omisys.payment.payment_dto.dto.PaymentInternalDto;
 import com.omisys.payment.payment_dto.dto.PaymentInternalDto.SettleResult;
 import com.omisys.product.product_dto.ProductDto;
 import com.omisys.product.product_dto.StockDto;
 import com.omisys.user_dto.infrastructure.AddressDto;
 import com.omisys.user_dto.infrastructure.PointHistoryDto;
 import com.omisys.user_dto.infrastructure.UserDto;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -43,6 +52,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -63,10 +73,12 @@ class OrderCancellationTest {
     private final PaymentClient paymentClient = mock(PaymentClient.class);
     private final ProductClient productClient = mock(ProductClient.class);
     private final PromotionClient promotionClient = mock(PromotionClient.class);
+    private final PreOrderReservationRepository reservationRepository = mock(PreOrderReservationRepository.class);
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final OrderService orderService = new OrderService(objectMapper, orderRepository, userClient,
             paymentClient, productClient, promotionClient, orderProductRepository, outboxRepository,
-            mock(OrderCreateService.class));
+            mock(OrderCreateService.class),
+            new PreOrderSlotService(orderRepository, reservationRepository, outboxRepository, objectMapper));
 
     private Order order;
 
@@ -304,6 +316,34 @@ class OrderCancellationTest {
         assertUntouched(state);
     }
 
+    // ── 사전예약 슬롯 ──────────────────────────────────────────────────────────────
+
+    @ParameterizedTest
+    @ValueSource(strings = {"cancel", "admin", "expire"})
+    @DisplayName("사전예약 주문이 취소·만료되면 슬롯 반환 이벤트를 한 번 저장한다")
+    void preOrder_canceled_releasesSlot(String how) throws Exception {
+        ReflectionTestUtils.setField(order, "type", OrderType.PREORDER);
+        when(reservationRepository.findByOrderId(ORDER_ID))
+                .thenReturn(Optional.of(new PreOrderReservation("r-1", 5L, OWNER)));
+        when(paymentClient.expirePayment(ORDER_ID)).thenReturn(SettleResult.UNPAID);
+
+        switch (how) {
+            case "cancel" -> orderService.cancelOrder(OWNER, ORDER_ID);
+            case "admin" -> orderService.updateOrderState(ADMIN, ORDER_ID, "CANCELED");
+            default -> orderService.expireUnpaidOrder(ORDER_ID);
+        }
+        orderService.expireUnpaidOrder(ORDER_ID);
+
+        ArgumentCaptor<OutboxEvent> events = ArgumentCaptor.forClass(OutboxEvent.class);
+        verify(outboxRepository, times(2)).save(events.capture());
+        OutboxEvent release = events.getAllValues().stream()
+                .filter(e -> e.getEventType().equals(KafkaTopicConstant.ERROR_IN_PROCESS_PREORDER))
+                .findFirst().orElseThrow();
+        assertThat(release.getMessageKey()).isEqualTo(String.valueOf(OWNER));
+        assertThat(objectMapper.readValue(release.getPayload(), PreOrderReservationDto.class))
+                .isEqualTo(new PreOrderReservationDto("r-1", 5L, OWNER));
+    }
+
     // ── refundPayment (취소된 주문에 늦게 도착한 결제) ─────────────────────────────────
 
     @Test
@@ -315,6 +355,148 @@ class OrderCancellationTest {
         when(paymentClient.cancelPayment(any())).thenReturn(null);
         assertThatThrownBy(() -> orderService.refundPayment(ORDER_ID)).isInstanceOf(OrderException.class);
         verifyNoInteractions(productClient, promotionClient);
+    }
+
+    // ── 배송 상태 반영 ─────────────────────────────────────────────────────────────
+
+    @ParameterizedTest
+    @CsvSource({
+            "COMPLETED, SHIPPING, SHIPPING",
+            "READY_FOR_SHIPMENT, SHIPPING, SHIPPING",
+            "COMPLETED, DELIVERED, DELIVERED",
+            "SHIPPING, DELIVERED, DELIVERED",
+            "SHIPPING, SHIPPING, SHIPPING",
+            "DELIVERED, SHIPPING, DELIVERED",
+            "DELIVERED, DELIVERED, DELIVERED",
+            "PURCHASE_CONFIRMED, DELIVERED, PURCHASE_CONFIRMED",
+            "CANCELED, SHIPPING, CANCELED",
+            "CANCELED, DELIVERED, CANCELED"
+    })
+    @DisplayName("배송 상태: 앞으로만 진행하고, 중복·역순·취소·확정된 주문은 그대로 두며 이벤트를 다시 내지 않는다")
+    void deliveryState_onlyMovesForward(OrderState before, OrderState event, OrderState after) {
+        order.updateState(before);
+
+        orderService.applyDeliveryState(ORDER_ID, event);
+
+        assertUntouched(after);
+        verify(orderRepository).findByIdForUpdate(ORDER_ID);
+    }
+
+    @Test
+    @DisplayName("배송 상태: 결제 완료 반영이 늦은 주문은 실패시켜 재시도되게 한다")
+    void deliveryState_beforePaymentApplied_isRetried() {
+        assertThatThrownBy(() -> orderService.applyDeliveryState(ORDER_ID, OrderState.SHIPPING))
+                .isInstanceOf(OrderException.class);
+
+        assertUntouched(OrderState.PENDING_PAYMENT);
+    }
+
+    @Test
+    @DisplayName("배송 상태: 삭제된 주문의 이벤트는 무시한다")
+    void deliveryState_deletedOrder_isIgnored() {
+        when(orderRepository.findByIdForUpdate(ORDER_ID)).thenReturn(Optional.empty());
+
+        assertThatCode(() -> orderService.applyDeliveryState(ORDER_ID, OrderState.DELIVERED)).doesNotThrowAnyException();
+    }
+
+    // ── 결제창 다시 열기 ───────────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("결제창: 저장된 주문 금액으로 요청해 주소를 돌려주고 주문은 바꾸지 않는다")
+    void checkout_pending_returnsUrl() {
+        when(paymentClient.checkout(any())).thenReturn(new PaymentInternalDto.Checkout(true, "https://toss/1"));
+
+        OrderCreateResponse response = orderService.checkout(OWNER, ORDER_ID);
+
+        assertThat(response.orderId()).isEqualTo(ORDER_ID);
+        assertThat(response.checkoutUrl()).isEqualTo("https://toss/1");
+        ArgumentCaptor<PaymentInternalDto.Create> request = ArgumentCaptor.forClass(PaymentInternalDto.Create.class);
+        verify(paymentClient).checkout(request.capture());
+        assertThat(request.getValue().getOrderId()).isEqualTo(ORDER_ID);
+        assertThat(request.getValue().getUserId()).isEqualTo(OWNER);
+        assertThat(request.getValue().getOrderName()).isEqualTo(order.getOrderNo());
+        assertThat(request.getValue().getAmount()).isEqualTo(order.getTotalRealAmount().longValue());
+        assertUntouched(OrderState.PENDING_PAYMENT);
+    }
+
+    @Test
+    @DisplayName("결제창: 관리자라도 주문자가 아니면 403, 없는 주문은 404")
+    void checkout_notOwnerOrMissing() {
+        assertError(() -> orderService.checkout(ADMIN, ORDER_ID), OrderErrorCode.ORDER_PERMISSION_DENIED);
+
+        when(orderRepository.findByIdForUpdate(ORDER_ID)).thenReturn(Optional.empty());
+        assertError(() -> orderService.checkout(OWNER, ORDER_ID), OrderErrorCode.ORDER_NOT_FOUND);
+        verifyNoInteractions(paymentClient);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = OrderState.class, names = "PENDING_PAYMENT", mode = EnumSource.Mode.EXCLUDE)
+    @DisplayName("결제창: 결제 대기가 아니면 결제 서비스를 부르지 않고 409")
+    void checkout_notPending(OrderState state) {
+        order.updateState(state);
+
+        assertError(() -> orderService.checkout(OWNER, ORDER_ID), OrderErrorCode.ORDER_NOT_AWAITING_PAYMENT);
+        verifyNoInteractions(paymentClient);
+    }
+
+    @Test
+    @DisplayName("결제창: 결제 서비스가 이미 결제됐다고 하면 409, 답이 없거나 실패하면 503")
+    void checkout_notPayableOrUnavailable() {
+        when(paymentClient.checkout(any())).thenReturn(new PaymentInternalDto.Checkout(false, null));
+        assertError(() -> orderService.checkout(OWNER, ORDER_ID), OrderErrorCode.ORDER_NOT_AWAITING_PAYMENT);
+
+        when(paymentClient.checkout(any())).thenReturn(null, new PaymentInternalDto.Checkout(true, " "));
+        assertError(() -> orderService.checkout(OWNER, ORDER_ID), OrderErrorCode.SERVICE_UNAVAILABLE);
+        assertError(() -> orderService.checkout(OWNER, ORDER_ID), OrderErrorCode.SERVICE_UNAVAILABLE);
+
+        when(paymentClient.checkout(any())).thenThrow(new OrderException(OrderErrorCode.SERVICE_UNAVAILABLE));
+        assertError(() -> orderService.checkout(OWNER, ORDER_ID), OrderErrorCode.SERVICE_UNAVAILABLE);
+        assertUntouched(OrderState.PENDING_PAYMENT);
+    }
+
+    // ── 구매 확정 ─────────────────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("구매 확정: 배송 완료된 내 주문을 확정하면 리뷰 작성 조건을 만족한다")
+    void confirmPurchase_delivered() throws Exception {
+        order.updateState(OrderState.DELIVERED);
+        when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
+        assertThat(orderService.isPurchaseConfirmed(ORDER_ID, OWNER)).isFalse();
+
+        assertThat(orderService.confirmPurchase(OWNER, ORDER_ID)).isEqualTo(ORDER_ID);
+
+        assertThat(orderService.isPurchaseConfirmed(ORDER_ID, OWNER)).isTrue();
+        ArgumentCaptor<OutboxEvent> event = ArgumentCaptor.forClass(OutboxEvent.class);
+        verify(outboxRepository).save(event.capture());
+        assertThat(objectMapper.readValue(event.getValue().getPayload(), NotificationOrderDto.class).getOrderState())
+                .isEqualTo("구매 확정");
+    }
+
+    @Test
+    @DisplayName("구매 확정: 관리자라도 주문자가 아니면 403, 없는 주문은 404")
+    void confirmPurchase_notOwnerOrMissing() {
+        order.updateState(OrderState.DELIVERED);
+
+        assertError(() -> orderService.confirmPurchase(ADMIN, ORDER_ID), OrderErrorCode.ORDER_PERMISSION_DENIED);
+        assertUntouched(OrderState.DELIVERED);
+
+        when(orderRepository.findByIdForUpdate(ORDER_ID)).thenReturn(Optional.empty());
+        assertError(() -> orderService.confirmPurchase(OWNER, ORDER_ID), OrderErrorCode.ORDER_NOT_FOUND);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = OrderState.class, names = "DELIVERED", mode = EnumSource.Mode.EXCLUDE)
+    @DisplayName("구매 확정: 배송 완료가 아니면 이미 확정된 주문까지 409")
+    void confirmPurchase_notDelivered(OrderState state) {
+        order.updateState(state);
+
+        assertError(() -> orderService.confirmPurchase(OWNER, ORDER_ID), OrderErrorCode.ORDER_NOT_DELIVERED);
+        assertUntouched(state);
+    }
+
+    private static void assertError(ThrowingCallable call, OrderErrorCode expected) {
+        assertThatThrownBy(call).isInstanceOfSatisfying(OrderException.class, e ->
+                assertThat(e.getErrorCode()).isEqualTo(expected));
     }
 
     private void assertUntouched(OrderState state) {

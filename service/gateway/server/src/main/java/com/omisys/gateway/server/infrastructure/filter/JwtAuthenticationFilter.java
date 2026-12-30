@@ -62,7 +62,7 @@ public class JwtAuthenticationFilter implements GlobalFilter {
 
         String path = exchange.getRequest().getURI().getPath();
 
-        if (publicPathPolicy.isPublic(path)) {
+        if (publicPathPolicy.isPublic(exchange.getRequest().getMethod(), path)) {
             return chain.filter(exchange);
         }
 

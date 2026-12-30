@@ -14,7 +14,7 @@ import java.util.Optional;
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, Long>, PaymentRepositoryCustom {
 
-    Optional<Payment> findByOrderId(Long orderId);
+    List<Payment> findAllByOrderId(Long orderId);
 
     // order_id·payment_key에는 인덱스가 없어 그 조건으로 잠그면 InnoDB가 훑은 행을 모두 잠근다.
     // id를 먼저 찾고 기본키로 잠가 Toss 호출 동안 다른 결제를 막지 않는다
@@ -22,8 +22,16 @@ public interface PaymentRepository extends JpaRepository<Payment, Long>, Payment
         return lockAll(findIdsByPaymentKey(paymentKey)).stream().findFirst();
     }
 
-    // 과거 데이터에 주문당 결제 행이 여러 개일 수 있어 목록으로 받는다
+    /**
+     * 결제창을 다시 열면 주문당 결제 행이 여러 개가 된다. READ_COMMITTED 트랜잭션에서 호출해야 한다.
+     * 잠금을 기다리는 동안 앞선 요청이 추가한 행까지 보려고, 잠근 뒤 id를 다시 찾는다.
+     */
     default List<Payment> findAllByOrderIdForUpdate(Long orderId) {
+        List<Long> ids = findIdsByOrderId(orderId);
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        lockAll(ids);
         return lockAll(findIdsByOrderId(orderId));
     }
 

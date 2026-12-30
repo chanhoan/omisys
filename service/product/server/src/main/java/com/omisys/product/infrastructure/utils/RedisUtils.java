@@ -6,4 +6,8 @@ public class RedisUtils {
         return "preorder.request.%s".formatted(preOrderId);
     }
 
+    public static String getRedisKeyOfReservation(long preOrderId) {
+        return "preorder.reservation.%s".formatted(preOrderId);
+    }
+
 }

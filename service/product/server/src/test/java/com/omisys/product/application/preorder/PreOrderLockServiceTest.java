@@ -58,7 +58,7 @@ class PreOrderLockServiceTest {
     @DisplayName("reservation: 트랜잭션이 롤백되면(예: Outbox 저장 실패) Redis 예약을 되돌린다")
     void reservation_rollback_cancelsRedisReservation() {
         // when
-        preOrderLockService.reservation(preOrderId, userId);
+        preOrderLockService.reservation(preOrderId, userId, "r-1");
         completeTransaction(TransactionSynchronization.STATUS_ROLLED_BACK);
 
         // then
@@ -69,7 +69,7 @@ class PreOrderLockServiceTest {
     @DisplayName("reservation: 트랜잭션이 커밋되면 Redis 예약을 유지한다")
     void reservation_commit_keepsRedisReservation() {
         // when
-        preOrderLockService.reservation(preOrderId, userId);
+        preOrderLockService.reservation(preOrderId, userId, "r-1");
         completeTransaction(TransactionSynchronization.STATUS_COMMITTED);
 
         // then

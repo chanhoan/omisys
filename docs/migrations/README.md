@@ -16,6 +16,7 @@ Apply each script to its owning service database before deploying application co
 9. `product/20261230-order-stock.sql` to the product-service MySQL database — creates `p_order_stock`, which records stock deduction and restoration per order number. Run it before deploying product. Re-running it does nothing.
 10. `delivery/20261230-delivery-order-unique.sql` to the delivery-service MySQL database — one delivery per order. Run it before deploying delivery. It first lists orders that already have several deliveries; if any appear, the `ALTER` fails and changes nothing, so remove the extra rows and run it again.
 11. `order/20261230-retire-stale-outbox.sql` to the order-service MySQL database — **run it immediately before deploying the order service that enables the outbox poller**, otherwise every notification accumulated so far is sent at once. Get `:LAST_STALE_ID` with the query in the file and write the value down: re-running with the same value never touches events created after the deploy, but a freshly queried value would.
+12. `order/20261230-preorder-reservation.sql` to the order-service MySQL database — creates `p_preorder_reservation`, which records each handled preorder reservation so that its slot is released once. Run it before deploying order. Re-running it does nothing.
 
 Manual procedures (documents, not scripts):
 

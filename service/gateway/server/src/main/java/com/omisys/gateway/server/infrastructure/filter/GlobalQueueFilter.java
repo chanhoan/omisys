@@ -43,7 +43,7 @@ public class GlobalQueueFilter implements GlobalFilter, Ordered {
 
         String path = exchange.getRequest().getURI().getPath();
 
-        if (publicPathPolicy.isPublic(path)) {
+        if (publicPathPolicy.isPublic(exchange.getRequest().getMethod(), path)) {
             return chain.filter(exchange);
         }
 

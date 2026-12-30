@@ -35,7 +35,8 @@ public class NotificationService {
         }
 
         NotificationType type = toNotificationType(dto.getOrderState());
-        String productName = dto.getDisplayProductName();
+        // 배송 이벤트에는 상품 이름이 없다
+        String productName = dto.getDisplayProductName() != null ? dto.getDisplayProductName() : "주문 상품";
         long orderId = dto.getOrderId();
 
         sendEmail(info.email(), type, productName, orderId, dto.getUserId());
@@ -93,7 +94,7 @@ public class NotificationService {
     private NotificationType toNotificationType(String orderState) {
         return switch (orderState) {
             case "주문 완료", "COMPLETED" -> NotificationType.ORDER_COMPLETED;
-            case "배송 시작", "SHIPPING" -> NotificationType.SHIPPING_STARTED;
+            case "배송 시작", "배송중", "SHIPPING" -> NotificationType.SHIPPING_STARTED;
             case "배송 완료", "DELIVERED" -> NotificationType.DELIVERED;
             case "구매 확정", "PURCHASE_CONFIRMED" -> NotificationType.PURCHASE_CONFIRMED;
             case "주문 취소", "CANCELED" -> NotificationType.ORDER_CANCELED;

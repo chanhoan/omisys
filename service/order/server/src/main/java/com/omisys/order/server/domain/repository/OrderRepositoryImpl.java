@@ -29,11 +29,12 @@ public class OrderRepositoryImpl implements OrderRepositoryCustom {
         List<Order> orders = queryFactory.selectFrom(order)
                 .join(order.orderProducts, orderProduct).fetchJoin()
                 .where(predicate)
+                .orderBy(order.orderId.desc())
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        Long totalSize = queryFactory.select(order.count())
+        Long totalSize = queryFactory.select(order.countDistinct())
                 .from(order)
                 .join(order.orderProducts, orderProduct)
                 .where(predicate)
@@ -56,11 +57,12 @@ public class OrderRepositoryImpl implements OrderRepositoryCustom {
         List<Order> orders = queryFactory.selectFrom(order)
                 .join(order.orderProducts, orderProduct).fetchJoin()
                 .where(predicate)
+                .orderBy(order.orderId.desc())
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
 
-        Long totalSize = queryFactory.select(order.count())
+        Long totalSize = queryFactory.select(order.countDistinct())
                 .from(order)
                 .join(order.orderProducts, orderProduct)
                 .where(predicate)

@@ -1,5 +1,6 @@
 package com.omisys.product.infrastructure.configuration;
 
+import com.omisys.common.domain.entity.KafkaTopicConstant;
 import lombok.RequiredArgsConstructor;
 import org.apache.kafka.common.TopicPartition;
 import org.springframework.context.annotation.Bean;
@@ -10,6 +11,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.support.ExponentialBackOffWithMaxRetries;
+import org.springframework.util.backoff.FixedBackOff;
 
 @Configuration
 @RequiredArgsConstructor
@@ -27,7 +29,12 @@ public class KafkaErrorHandlerConfig {
         backOff.setMultiplier(2.0);
         backOff.setMaxInterval(10_000L);
 
-        return new DefaultErrorHandler(recoverer, backOff);
+        var handler = new DefaultErrorHandler(recoverer, backOff);
+        // 슬롯 반환은 DLT로 넘기면 아무도 다시 처리하지 않으므로 성공할 때까지 재시도한다
+        handler.setBackOffFunction((record, ex) ->
+                KafkaTopicConstant.ERROR_IN_PROCESS_PREORDER.equals(record.topic())
+                        ? new FixedBackOff(5_000L, FixedBackOff.UNLIMITED_ATTEMPTS) : null);
+        return handler;
     }
 
     @Bean

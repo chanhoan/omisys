@@ -32,11 +32,25 @@ public class OrderController {
         return ApiResponse.created(orderCreateService.createOrder(userClaim.getUserId(), request));
     }
 
+    @PostMapping("/{orderId}/checkout")
+    public ApiResponse<OrderCreateResponse> checkout(
+            @AuthenticationPrincipal JwtClaim userClaim,
+            @PathVariable Long orderId) {
+        return ApiResponse.ok(orderService.checkout(userClaim.getUserId(), orderId));
+    }
+
     @PatchMapping("/{orderId}/cancel")
     public ApiResponse<Long> cancelOrder(
             @AuthenticationPrincipal JwtClaim userClaim,
             @PathVariable Long orderId) {
         return ApiResponse.ok(orderService.cancelOrder(userClaim.getUserId(), orderId));
+    }
+
+    @PatchMapping("/{orderId}/purchase-confirm")
+    public ApiResponse<Long> confirmPurchase(
+            @AuthenticationPrincipal JwtClaim userClaim,
+            @PathVariable Long orderId) {
+        return ApiResponse.ok(orderService.confirmPurchase(userClaim.getUserId(), orderId));
     }
 
     @PatchMapping("/{orderId}/")

@@ -1,5 +1,6 @@
 package com.omisys.notification.server.application.service;
 
+import com.omisys.notification.server.domain.model.vo.NotificationType;
 import com.omisys.notification.server.domain.repository.NotificationRepository;
 import com.omisys.notification.server.infrastructure.client.UserClient;
 import com.omisys.notification.server.infrastructure.client.dto.UserDeviceInfo;
@@ -61,6 +62,24 @@ class NotificationServiceTest {
 
         verify(userClient).deleteDevice("bad-device");
         verify(fcmService).send(eq("good-token"), any(), eq("상품"), eq(42L));
+    }
+
+    @Test
+    void orderShippingDescriptionIsNotifiedAsShippingStarted() {
+        when(userClient.getNotificationInfo(7L)).thenReturn(new UserNotificationInfo("user@example.com", List.of()));
+
+        notificationService.processNotification(new NotificationOrderDto(42L, 7L, "배송중", "상품", 1));
+
+        verify(emailService).send("user@example.com", NotificationType.SHIPPING_STARTED, "상품", 42L);
+    }
+
+    @Test
+    void deliveryEventWithoutProductNameDoesNotShowNull() {
+        when(userClient.getNotificationInfo(7L)).thenReturn(new UserNotificationInfo("user@example.com", List.of()));
+
+        notificationService.processNotification(new NotificationOrderDto(42L, 7L, "DELIVERED", null, null));
+
+        verify(emailService).send("user@example.com", NotificationType.DELIVERED, "주문 상품", 42L);
     }
 
     private NotificationOrderDto orderDto() {

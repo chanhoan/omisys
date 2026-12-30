@@ -69,6 +69,20 @@ class PaymentClientWireTest {
     }
 
     @Test
+    @DisplayName("결제창 재요청 응답을 해석한다")
+    void decodesCheckout() {
+        PaymentInternalDto.Create request = new PaymentInternalDto.Create(1L, 10L, "O-10", null, 100L);
+
+        body = "{\"payable\":true,\"checkoutUrl\":\"https://toss/1\"}";
+        assertThat(client.checkout(request).isPayable()).isTrue();
+        assertThat(client.checkout(request).getCheckoutUrl()).isEqualTo("https://toss/1");
+        assertThat(requestedPath).isEqualTo("/internal/payments/checkout");
+
+        body = "{\"payable\":false,\"checkoutUrl\":null}";
+        assertThat(client.checkout(request).isPayable()).isFalse();
+    }
+
+    @Test
     @DisplayName("이전 버전 payment의 빈 본문은 null, 200으로 온 오류 본문과 5xx는 예외가 된다")
     void legacyAndErrorResponses_areNotSuccess() {
         assertThat(client.cancelPayment(new PaymentInternalDto.Cancel(10L, "r"))).isNull();

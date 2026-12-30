@@ -41,6 +41,15 @@ public class TossStatusClient {
      * 결제된 주문이 미결제로 취소되는 일을 막는다.
      */
     public boolean isPaid(String paymentKey) {
+        return find(paymentKey).paid();
+    }
+
+    /** 확정된 결제 세션. checkoutUrl은 아직 결제할 수 있는(READY) 세션에만 있다. */
+    public record Session(boolean paid, String checkoutUrl) {
+    }
+
+    /** 상태를 확정할 수 없으면 {@link #isPaid}와 같이 PAYMENT_STATUS_UNKNOWN을 던진다. */
+    public Session find(String paymentKey) {
         HttpHeaders headers = new HttpHeaders();
         headers.setBasicAuth(originalKey, "");
         try {
@@ -49,16 +58,18 @@ public class TossStatusClient {
             String status = body == null ? "" : body.path("status").asText();
             switch (status) {
                 case "DONE":
-                    return true;
-                case "READY", "EXPIRED", "ABORTED", "CANCELED":
-                    return false;
+                    return new Session(true, null);
+                case "READY":
+                    return new Session(false, body.path("checkout").path("url").asText(null));
+                case "EXPIRED", "ABORTED", "CANCELED":
+                    return new Session(false, null);
                 default:
                     // IN_PROGRESS는 응답을 못 받은 승인이 아직 처리 중일 수 있다. Toss가 곧 DONE이나 EXPIRED로 확정한다
                     log.warn("Toss 결제 상태를 확정할 수 없음: paymentKey={} status={}", paymentKey, status);
             }
         } catch (HttpClientErrorException.NotFound e) {
             if (e.getResponseBodyAsString().contains("\"NOT_FOUND_PAYMENT\"")) {
-                return false;
+                return new Session(false, null);
             }
             log.warn("Toss 결제 조회 실패: paymentKey={}", paymentKey, e);
         } catch (RestClientException e) {

@@ -21,6 +21,7 @@ public class DeliveryRepositoryImpl implements DeliveryRepositoryCustom {
     public Page<Delivery> getMyDelivery(Pageable pageable, Long userId) {
         List<Delivery> deliveries = queryFactory.selectFrom(delivery)
                 .where(delivery.userId.eq(userId))
+                .orderBy(delivery.deliveryId.desc())
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();
@@ -42,6 +43,7 @@ public class DeliveryRepositoryImpl implements DeliveryRepositoryCustom {
 
         List<Delivery> deliveries = queryFactory.selectFrom(delivery)
                 .where(predicate)
+                .orderBy(delivery.deliveryId.desc())
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .fetch();

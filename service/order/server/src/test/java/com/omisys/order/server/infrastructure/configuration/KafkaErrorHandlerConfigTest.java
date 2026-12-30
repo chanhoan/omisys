@@ -8,13 +8,17 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.ConsumerFactory;
+import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.support.ExponentialBackOffWithMaxRetries;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.util.backoff.BackOff;
 
+import java.util.Map;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
 
 /**
  * KafkaErrorHandlerConfig 단위 테스트.
@@ -39,6 +43,7 @@ class KafkaErrorHandlerConfigTest {
 
     @BeforeEach
     void setUp() {
+        when(kafkaTemplate.getProducerFactory()).thenReturn(new DefaultKafkaProducerFactory<>(Map.of()));
         config = new KafkaErrorHandlerConfig(kafkaTemplate);
         handler = config.defaultErrorHandler();
     }

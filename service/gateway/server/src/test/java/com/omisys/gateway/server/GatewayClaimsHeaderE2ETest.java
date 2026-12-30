@@ -78,7 +78,7 @@ class GatewayClaimsHeaderE2ETest {
     @Test
     void publicPath_stub은_위조헤더를_받지_않는다() throws Exception {
         for (String path : List.of("/api/events", "/api/auth/sign-out")) {
-            send("POST", path, "X-User-Claims", "forged");
+            send(path.equals("/api/events") ? "GET" : "POST", path, "X-User-Claims", "forged");
 
             assertThat(RECEIVED).containsEntry(path, List.of());
         }
@@ -96,9 +96,23 @@ class GatewayClaimsHeaderE2ETest {
 
     @Test
     void 대소문자가_다른_위조헤더도_제거된다() throws Exception {
-        send("POST", "/api/events", "x-user-claims", "forged", "X-USER-CLAIMS", "forged2");
+        send("GET", "/api/events", "x-user-claims", "forged", "X-USER-CLAIMS", "forged2");
 
         assertThat(RECEIVED).containsEntry("/api/events", List.of());
+    }
+
+    @Test
+    void 이벤트와_리뷰는_토큰_없이_조회만_된다() throws Exception {
+        assertThat(send("GET", "/api/reviews?productId=1", "Accept", "*/*")).isEqualTo(200);
+        assertThat(send("GET", "/api/events/1", "Accept", "*/*")).isEqualTo(200);
+
+        RECEIVED.clear();
+        for (String path : List.of("/api/reviews", "/api/events")) {
+            assertThat(send("POST", path, "Accept", "*/*")).isEqualTo(401);
+            assertThat(send("PATCH", path + "/1", "Accept", "*/*")).isEqualTo(401);
+            assertThat(send("DELETE", path + "/1", "Accept", "*/*")).isEqualTo(401);
+        }
+        assertThat(RECEIVED).isEmpty();
     }
 
     @Test

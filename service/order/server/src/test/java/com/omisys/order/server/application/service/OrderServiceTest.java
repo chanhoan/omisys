@@ -34,6 +34,8 @@ class OrderServiceTest {
     @Mock private OrderRepository orderRepository;
     @Mock private UserClient userClient;
 
+    @Mock private PreOrderSlotService preOrderSlotService;
+
     @InjectMocks private OrderService orderService;
 
     @Test

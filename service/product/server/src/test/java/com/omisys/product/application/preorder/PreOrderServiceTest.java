@@ -226,7 +226,7 @@ class PreOrderServiceTest {
         }).when(distributedLockComponent).execute(anyString(), anyLong(), anyLong(), any(Runnable.class));
 
         // when
-        PreOrderRedisDto result = preOrderLockService.reservation(preOrderId, userId);
+        PreOrderRedisDto result = preOrderLockService.reservation(preOrderId, userId, "r-1");
 
         // then
         assertThat(result).isSameAs(cached);
@@ -257,7 +257,7 @@ class PreOrderServiceTest {
         inOrder.verify(preOrderRedisService).validateQuantity(cached, userId);
 
         // 그 다음에 Redis 예약 등록(preOrder)
-        inOrder.verify(preOrderRedisService).preOrder(getRedisKeyOfPreOrder(preOrderId), userId);
+        inOrder.verify(preOrderRedisService).preOrder(preOrderId, userId, "r-1");
     }
 
     @Test
@@ -279,12 +279,12 @@ class PreOrderServiceTest {
         when(preOrderCacheService.getPreOrderCache(preOrderId)).thenReturn(cached);
 
         // when & then
-        assertThatThrownBy(() -> preOrderLockService.reservation(preOrderId, userId))
+        assertThatThrownBy(() -> preOrderLockService.reservation(preOrderId, userId, "r-1"))
                 .isInstanceOf(ProductException.class);
 
         // 예약 시간 검증에서 끊겨야 하므로 아래는 호출되면 안 된다.
         verifyNoInteractions(distributedLockComponent);
         verify(preOrderRedisService, never()).validateQuantity(any(), anyLong());
-        verify(preOrderRedisService, never()).preOrder(anyString(), anyLong());
+        verify(preOrderRedisService, never()).preOrder(anyLong(), anyLong(), anyString());
     }
 }

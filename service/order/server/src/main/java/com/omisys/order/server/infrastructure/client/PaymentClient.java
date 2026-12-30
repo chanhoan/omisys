@@ -14,6 +14,9 @@ public interface PaymentClient {
     @PostMapping("/internal/payments")
     PaymentInternalDto.Created payment(@RequestBody PaymentInternalDto.Create createRequest);
 
+    @PostMapping("/internal/payments/checkout")
+    PaymentInternalDto.Checkout checkout(@RequestBody PaymentInternalDto.Create checkoutRequest);
+
     @PostMapping("/internal/payments/cancel")
     PaymentInternalDto.SettleResult cancelPayment(@RequestBody PaymentInternalDto.Cancel cancelRequest);
 
