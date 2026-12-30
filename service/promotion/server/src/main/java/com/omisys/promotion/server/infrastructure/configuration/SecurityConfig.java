@@ -40,7 +40,7 @@ public class SecurityConfig {
                 .requestCache(RequestCacheConfigurer::disable)
                 .authorizeHttpRequests(
                         authorize -> authorize
-                                .requestMatchers(HttpMethod.GET, "/api/events", "/api/events/*").permitAll()
+                                .requestMatchers(HttpMethod.GET, "/api/events", "/api/events/*", "/api/events/*/coupons").permitAll()
                                 .requestMatchers("/internal/**").permitAll()
                                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                                 .requestMatchers("/actuator/health", "/actuator/prometheus").permitAll()

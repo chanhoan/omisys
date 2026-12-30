@@ -12,6 +12,7 @@ import com.omisys.promotion.server.domain.repository.UserCouponRepository;
 import com.omisys.promotion.server.exception.PromotionErrorCode;
 import com.omisys.promotion.server.exception.PromotionException;
 import com.omisys.promotion.server.presentation.request.CouponRequest;
+import com.omisys.promotion.server.presentation.response.CouponResponse;
 import com.omisys.user_dto.infrastructure.UserDto;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -150,6 +151,78 @@ class CouponServiceTest {
         assertThat(result.getTotalElements()).isEqualTo(2);
         verify(couponRepository).findById(10L);
         verify(couponRepository).findById(20L);
+    }
+
+    @Test
+    @DisplayName("getEventCoupons: 이벤트 쿠폰을 id 오름차순으로 조회해 잔여 수량과 Instant 날짜를 포함해 매핑한다")
+    void getEventCoupons_maps_all_fields() {
+        // given
+        Long eventId = 77L;
+        Instant start = Instant.parse("2026-12-30T01:00:00Z");
+        Instant end = Instant.parse("2026-12-31T01:00:00Z");
+
+        when(eventRepository.findById(eventId)).thenReturn(Optional.of(mock(Event.class)));
+
+        Coupon coupon = mock(Coupon.class);
+        when(coupon.getId()).thenReturn(10L);
+        when(coupon.getName()).thenReturn("봄 쿠폰");
+        when(coupon.getDiscountType()).thenReturn(DiscountType.PRICE);
+        when(coupon.getDiscountValue()).thenReturn(BigDecimal.valueOf(1000));
+        when(coupon.getMinBuyPrice()).thenReturn(BigDecimal.valueOf(5000));
+        when(coupon.getMaxDiscountPrice()).thenReturn(BigDecimal.valueOf(1000));
+        when(coupon.getQuantity()).thenReturn(7);
+        when(coupon.getStartDate()).thenReturn(Timestamp.from(start));
+        when(coupon.getEndDate()).thenReturn(Timestamp.from(end));
+        when(couponRepository.findAllByEventIdOrderByIdAsc(eventId)).thenReturn(List.of(coupon));
+
+        // when
+        List<CouponResponse.EventCoupon> result = couponService.getEventCoupons(eventId);
+
+        // then
+        assertThat(result).hasSize(1);
+        CouponResponse.EventCoupon response = result.get(0);
+        assertThat(response.getCouponId()).isEqualTo(10L);
+        assertThat(response.getName()).isEqualTo("봄 쿠폰");
+        assertThat(response.getDiscountType()).isEqualTo("PRICE");
+        assertThat(response.getDiscountValue()).isEqualByComparingTo(BigDecimal.valueOf(1000));
+        assertThat(response.getMinBuyPrice()).isEqualByComparingTo(BigDecimal.valueOf(5000));
+        assertThat(response.getMaxDiscountPrice()).isEqualByComparingTo(BigDecimal.valueOf(1000));
+        assertThat(response.getRemainingQuantity()).isEqualTo(7);
+        assertThat(response.getStartDate()).isEqualTo(start);
+        assertThat(response.getEndDate()).isEqualTo(end);
+    }
+
+    @Test
+    @DisplayName("getEventCoupons: 쿠폰이 없는 이벤트면 빈 목록을 반환한다")
+    void getEventCoupons_returns_empty_list_when_no_coupons() {
+        // given
+        Long eventId = 77L;
+        when(eventRepository.findById(eventId)).thenReturn(Optional.of(mock(Event.class)));
+        when(couponRepository.findAllByEventIdOrderByIdAsc(eventId)).thenReturn(List.of());
+
+        // when
+        List<CouponResponse.EventCoupon> result = couponService.getEventCoupons(eventId);
+
+        // then
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    @DisplayName("getEventCoupons: 이벤트가 없으면 EVENT_NOT_FOUND 예외이고 쿠폰을 조회하지 않는다")
+    void getEventCoupons_fail_event_not_found() {
+        // given
+        Long eventId = 999L;
+        when(eventRepository.findById(eventId)).thenReturn(Optional.empty());
+
+        // when & then
+        assertThatThrownBy(() -> couponService.getEventCoupons(eventId))
+                .isInstanceOf(PromotionException.class)
+                .satisfies(ex -> {
+                    PromotionException pe = (PromotionException) ex;
+                    assertThat(pe.getErrorCode()).isEqualTo(PromotionErrorCode.EVENT_NOT_FOUND);
+                });
+
+        verify(couponRepository, never()).findAllByEventIdOrderByIdAsc(anyLong());
     }
 
     private CouponRequest.Create sampleCreateRequest(Long eventId) {
