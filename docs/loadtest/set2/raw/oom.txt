@@ -1,0 +1,2 @@
+Dec 30 11:22:43 ip-172-31-16-91 kernel: oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=docker-c0ea732e591c8cc18e46050c35537d4521ad987617cb47da0659efd63228e159.scope,mems_allowed=0,oom_memcg=/system.slice/docker-c0ea732e591c8cc18e46050c35537d4521ad
+Dec 30 11:22:43 ip-172-31-16-91 kernel: Memory cgroup out of memory: Killed process 21268 (java) total-vm:6674944kB, anon-rss:1024088kB, file-rss:23480kB, shmem-rss:0kB, UID:0 pgtables:2776kB oom_score_adj:0

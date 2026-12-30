@@ -1,0 +1,31 @@
+384 ['executor_active_threads', 'executor_completed_tasks_total', 'executor_pool_core_threads', 'executor_pool_max_threads', 'executor_pool_size_threads', 'executor_queue_remaining_tasks', 'executor_queued_tasks', 'hikaricp_connections', 'hikaricp_connections_acquire_seconds_count', 'hikaricp_connections_acquire_seconds_max', 'hikaricp_connections_acquire_seconds_sum', 'hikaricp_connections_active', 'hikaricp_connections_creation_seconds_count', 'hikaricp_connections_creation_seconds_max', 'hikaricp_connections_creation_seconds_sum', 'hikaricp_connections_idle', 'hikaricp_connections_max', 'hikaricp_connections_min', 'hikaricp_connections_pending', 'hikaricp_connections_timeout_total', 'hikaricp_connections_usage_seconds_count', 'hikaricp_connections_usage_seconds_max', 'hikaricp_connections_usage_seconds_sum', 'jvm_gc_pause_seconds_count', 'jvm_gc_pause_seconds_max', 'jvm_gc_pause_seconds_sum', 'resilience4j_circuitbreaker_state']
+== browse600
+hikaricp_connections_active {'product': 1.0, 'review': 1.0}
+hikaricp_connections_pending {}
+tomcat_threads_busy_threads {}
+process_cpu_usage {'product': 0.08, 'gateway': 0.06, 'review': 0.03, 'search': 0.02, 'order': 0.01, 'delivery': 0.0, 'promotion': 0.0}
+== order5
+hikaricp_connections_active {'payment': 1.0}
+hikaricp_connections_pending {}
+tomcat_threads_busy_threads {}
+process_cpu_usage {'order': 0.03, 'payment': 0.02, 'user': 0.02, 'gateway': 0.01, 'notification': 0.01, 'delivery': 0.01, 'product': 0.01}
+== order10
+hikaricp_connections_active {'order': 2.0, 'payment': 2.0, 'delivery': 1.0, 'notification': 1.0}
+hikaricp_connections_pending {}
+tomcat_threads_busy_threads {}
+process_cpu_usage {'order': 0.05, 'payment': 0.03, 'gateway': 0.02, 'user': 0.02, 'product': 0.02, 'notification': 0.02, 'delivery': 0.01}
+== order20
+hikaricp_connections_active {'payment': 5.0, 'order': 4.0, 'delivery': 1.0, 'notification': 1.0, 'product': 1.0}
+hikaricp_connections_pending {}
+tomcat_threads_busy_threads {}
+process_cpu_usage {'order': 0.07, 'gateway': 0.05, 'payment': 0.04, 'notification': 0.03, 'product': 0.02, 'user': 0.02, 'delivery': 0.02}
+== order40
+hikaricp_connections_active {'order': 10.0, 'payment': 10.0, 'delivery': 1.0, 'user': 1.0}
+hikaricp_connections_pending {'order': 146.0, 'payment': 3.0}
+tomcat_threads_busy_threads {}
+process_cpu_usage {'order': 0.08, 'payment': 0.06, 'gateway': 0.06, 'product': 0.03, 'delivery': 0.03, 'user': 0.02, 'auth': 0.02}
+== order80
+hikaricp_connections_active {'order': 10.0, 'payment': 10.0, 'delivery': 1.0, 'product': 1.0}
+hikaricp_connections_pending {'order': 191.0, 'payment': 1.0}
+tomcat_threads_busy_threads {}
+process_cpu_usage {'order': 0.06, 'payment': 0.05, 'gateway': 0.04, 'product': 0.04, 'user': 0.02, 'notification': 0.02, 'delivery': 0.02}
