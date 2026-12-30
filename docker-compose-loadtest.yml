@@ -1,6 +1,11 @@
 # 부하 측정용 override. LOADTEST=1 ./start.sh 가 docker-compose.yml 위에 겹쳐 쓴다.
 # 이 파일 없이 띄우면 payment 는 실제 토스 주소를 그대로 쓴다.
 services:
+  gateway-service:
+    environment:
+      # 처리 한계를 재는 동안 대기열(202)이 먼저 걸리지 않게 한다. 시드 사용자 수(1000)보다 커야 한다.
+      MAX_ACTIVE_USERS: 5000
+
   payment-service:
     environment:
       TOSS_BASE_URL: http://toss-mock:8080
