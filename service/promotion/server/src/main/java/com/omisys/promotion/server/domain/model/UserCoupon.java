@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -16,7 +17,8 @@ import lombok.NoArgsConstructor;
 @Builder(access = AccessLevel.PRIVATE)
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "p_user_coupon")
+@Table(name = "p_user_coupon", uniqueConstraints = @UniqueConstraint(
+        name = "uk_user_coupon_user_id_coupon_id", columnNames = {"user_id", "coupon_id"}))
 @Entity
 public class UserCoupon {
 

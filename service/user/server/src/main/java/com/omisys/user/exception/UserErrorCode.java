@@ -14,6 +14,7 @@ public enum UserErrorCode {
 
     INVALID_POINT_HISTORY_TYPE(HttpStatus.NOT_FOUND, "포인트 타입을 찾을 수 없습니다."),
     INSUFFICIENT_POINTS(HttpStatus.BAD_REQUEST, "포인트가 부족합니다."),
+    INVALID_POINT_AMOUNT(HttpStatus.BAD_REQUEST, "포인트 금액이 올바르지 않습니다."),
     POINT_HISTORY_NOT_FOUND(HttpStatus.NOT_FOUND, "포인트 내역을 찾을 수 없습니다."),
     INVAILD_POINT_USER(HttpStatus.BAD_REQUEST, "자신의 포인트 내역이 아닙니다."),
 

@@ -11,6 +11,8 @@ Apply each script to its owning service database before deploying application co
 6. `user/20260903-address-structured-columns.sql` to the user-service MySQL database ??adds nullable structured road-address columns to `p_address`; run it before deploying user-service code that reads those columns.
 7. `user/20261230-user-unique-username-email.sql` to the user-service MySQL database — adds `uk_p_user_username` and `uk_p_user_email`; run it before deploying user-service code. Run its first `SELECT` on its own and review (and save) the listed duplicate accounts: the rest of the script renames the later duplicates (`dup#<user_id>`), it never deletes rows. Withdrawn accounts keep their row, so their username and email stay taken. Re-running is safe.
 
+8. `promotion/20261230-user-coupon-unique.sql` to the promotion-service MySQL database — removes duplicate `(user_id, coupon_id)` rows from `p_user_coupon` (a used row stays used) and adds the unique key `uk_user_coupon_user_id_coupon_id`. Run it before deploying the promotion-service code; `ddl-auto=update` cannot add the key while duplicates exist and only logs the failure. Safe to re-run. The deleted duplicates' coupon quantity is not restored.
+
 Manual procedures (documents, not scripts):
 
 - `product/cassandra-to-mysql.md` — moves product data from Cassandra into the `omisys_product` schema. Skip it and start from empty tables if the environment will be reseeded with fresh mock data.
