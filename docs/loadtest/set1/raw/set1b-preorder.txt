@@ -1,0 +1,4 @@
+set=1b scenario=preorder
+step request count rps p50 p95 p99 max(ms)
+burst preorder 1000 - 415 445 448 458
+burst ok=0.60% dropped=0 status=0:994,200:6

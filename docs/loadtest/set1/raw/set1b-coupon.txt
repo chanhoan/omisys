@@ -1,0 +1,4 @@
+set=1b scenario=coupon
+step request count rps p50 p95 p99 max(ms)
+burst coupon 1000 - 1452 1840 1863 1875
+burst ok=100.00% dropped=0 status=200:1000
