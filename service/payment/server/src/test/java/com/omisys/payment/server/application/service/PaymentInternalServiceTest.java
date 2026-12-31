@@ -111,6 +111,7 @@ class PaymentInternalServiceTest {
         assertThat(paymentRequest.getFlowMode()).isEqualTo("DIRECT");
         assertThat(paymentRequest.getMethod()).isEqualTo("CARD");
         assertThat(paymentRequest.getEasyPay()).isEqualTo("TOSSPAY");
+        assertThat(paymentRequest.getFailUrl()).isEqualTo("http://fail?shopOrderId=10");
     }
 
     @Test

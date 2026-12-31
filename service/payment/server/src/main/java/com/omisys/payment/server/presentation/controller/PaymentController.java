@@ -21,11 +21,16 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 @Slf4j
 @Validated
 @RestController
 @RequiredArgsConstructor
 public class PaymentController {
+
+    private static final Pattern TOSS_ORDER_ID = Pattern.compile("order_(\\d+)_[0-9a-f]+");
 
     private final PaymentService paymentService;
 
@@ -51,8 +56,19 @@ public class PaymentController {
     public ResponseEntity<Void> paymentFail(
             @RequestParam String code,
             @RequestParam String message,
-            @RequestParam(required = false) String orderId) {
-        return redirectToFrontend("fail", orderId, message);
+            @RequestParam(required = false) String orderId,
+            @RequestParam(required = false) String shopOrderId) {
+        // 화면 안내에만 쓴다. 누구나 만들 수 있는 주소라 이 값으로 상태를 바꾸지 않는다
+        return redirectToFrontend("fail", resolveOrderId(shopOrderId, orderId), message);
+    }
+
+    /** shopOrderId가 없는 이전 결제창은 Toss 주문번호(order_{orderId}_{난수})에서 꺼낸다. */
+    private String resolveOrderId(String shopOrderId, String tossOrderId) {
+        if (shopOrderId != null && shopOrderId.matches("\\d+")) {
+            return shopOrderId;
+        }
+        Matcher matcher = TOSS_ORDER_ID.matcher(tossOrderId == null ? "" : tossOrderId);
+        return matcher.matches() ? matcher.group(1) : null;
     }
 
     private ResponseEntity<Void> redirectToFrontend(String status, String orderId, String reason) {

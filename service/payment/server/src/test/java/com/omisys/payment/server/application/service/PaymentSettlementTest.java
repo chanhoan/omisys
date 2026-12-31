@@ -64,6 +64,7 @@ class PaymentSettlementTest {
                 paymentService, statusClient);
         ReflectionTestUtils.setField(internalService, "originalKey", "k");
         ReflectionTestUtils.setField(internalService, "tossPaymentsUrl", toss.baseUrl());
+        ReflectionTestUtils.setField(internalService, "FAIL_URL", "http://fail");
 
         when(paymentRepository.findByPaymentKeyForUpdate("key1")).thenReturn(Optional.of(payment));
         when(paymentRepository.findAllByOrderIdForUpdate(10L)).thenReturn(List.of(payment));

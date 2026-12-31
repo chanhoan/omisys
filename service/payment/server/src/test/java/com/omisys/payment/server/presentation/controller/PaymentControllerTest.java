@@ -52,12 +52,34 @@ class PaymentControllerTest {
 
     @Test
     void paymentFail_redirectsToFrontendResultWithoutPaymentKey() {
-        var response = paymentController.paymentFail("PAY_PROCESS_CANCELED", "결제가 취소되었습니다.", null);
+        var response = paymentController.paymentFail("PAY_PROCESS_CANCELED", "결제가 취소되었습니다.", null, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FOUND);
         assertThat(response.getHeaders().getLocation().getPath()).isEqualTo("/checkout/result");
         assertThat(response.getHeaders().getLocation().getQuery())
                 .isEqualTo("status=fail&reason=결제가 취소되었습니다.");
+        verifyNoInteractions(paymentService);
+    }
+
+    @Test
+    void paymentFail_sendsOurOrderIdEvenWhenTossOmitsOrderId() {
+        var response = paymentController.paymentFail("PAY_PROCESS_CANCELED", "취소", null, "20");
+
+        assertThat(response.getHeaders().getLocation().getQuery()).isEqualTo("status=fail&orderId=20&reason=취소");
+    }
+
+    @Test
+    void paymentFail_readsOrderIdFromTossOrderId() {
+        var response = paymentController.paymentFail("REJECT_CARD_PAYMENT", "거절", "order_20_0a1b2c3d4e5f", null);
+
+        assertThat(response.getHeaders().getLocation().getQuery()).isEqualTo("status=fail&orderId=20&reason=거절");
+    }
+
+    @Test
+    void paymentFail_dropsMalformedOrderId() {
+        var response = paymentController.paymentFail("CODE", "실패", "abc", "1&status=success");
+
+        assertThat(response.getHeaders().getLocation().getQuery()).isEqualTo("status=fail&reason=실패");
         verifyNoInteractions(paymentService);
     }
 
