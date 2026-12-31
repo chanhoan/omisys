@@ -10,6 +10,22 @@ public class ReviewResponse {
 
     @Getter
     @Builder
+    public static class Mine {
+        private String productId;
+        private Long reviewId;
+        private Integer rating;
+
+        public static Mine from(Review review) {
+            return Mine.builder()
+                    .productId(review.getProductId())
+                    .reviewId(review.getId())
+                    .rating(review.getRating())
+                    .build();
+        }
+    }
+
+    @Getter
+    @Builder
     public static class Summary {
         private Long reviewId;
         private Long userId;

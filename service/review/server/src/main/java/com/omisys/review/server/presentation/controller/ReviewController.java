@@ -14,6 +14,8 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/reviews")
 @RequiredArgsConstructor
@@ -34,6 +36,13 @@ public class ReviewController {
             @RequestParam String productId,
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return ApiResponse.ok(reviewService.getReviews(productId, pageable));
+    }
+
+    @GetMapping("/me")
+    public ApiResponse<List<ReviewResponse.Mine>> getMyReviews(
+            @AuthenticationPrincipal JwtClaim claim,
+            @RequestParam List<String> productIds) {
+        return ApiResponse.ok(reviewService.getMyReviews(claim.getUserId(), productIds));
     }
 
     @PatchMapping("/{reviewId}")

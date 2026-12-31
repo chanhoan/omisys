@@ -54,6 +54,7 @@ class ReviewSecurityTest {
     @CsvSource({
             "GET, /api/reviews, true",
             "GET, /api/reviews/1, false",
+            "GET, /api/reviews/me, false",
             "POST, /api/reviews, false",
             "PATCH, /api/reviews/1, false",
             "DELETE, /api/reviews/1, false"

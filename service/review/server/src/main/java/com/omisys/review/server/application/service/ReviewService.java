@@ -15,10 +15,14 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ReviewService {
+
+    private static final int MAX_PRODUCT_IDS = 100;
 
     private final ReviewRepository reviewRepository;
     private final OrderClient orderClient;
@@ -59,6 +63,16 @@ public class ReviewService {
     public Page<ReviewResponse.Summary> getReviews(String productId, Pageable pageable) {
         return reviewRepository.findAllByProductId(productId, pageable)
                 .map(ReviewResponse.Summary::from);
+    }
+
+    /** 주문 상세가 리뷰 서비스에 묶이지 않도록, 화면이 주문 상품 ID를 모아 따로 묻는다. */
+    public List<ReviewResponse.Mine> getMyReviews(Long userId, List<String> productIds) {
+        if (productIds.isEmpty() || productIds.size() > MAX_PRODUCT_IDS) {
+            throw new ReviewException(ReviewErrorCode.INVALID_PARAMETER);
+        }
+        return reviewRepository.findAllByUserIdAndProductIds(userId, productIds).stream()
+                .map(ReviewResponse.Mine::from)
+                .toList();
     }
 
     private Review findReviewOrThrow(Long reviewId) {

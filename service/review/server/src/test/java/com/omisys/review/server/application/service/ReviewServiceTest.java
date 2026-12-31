@@ -14,6 +14,10 @@ import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import com.omisys.review.server.presentation.response.ReviewResponse;
+
+import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.*;
@@ -193,5 +197,29 @@ class ReviewServiceTest {
                 .isInstanceOf(ReviewException.class)
                 .satisfies(ex -> assertThat(((ReviewException) ex).getErrorCode())
                         .isEqualTo(ReviewErrorCode.REVIEW_NOT_FOUND));
+    }
+
+    @Test
+    @DisplayName("getMyReviews: 내 리뷰만 한 번의 조회로 반환한다")
+    void getMyReviews_returnsOwnReviews() {
+        Review review = Review.create(1L, ReviewRequest.Create.builder()
+                .productId(PRODUCT_ID).orderId(100L).rating(4).content("좋아요").build());
+        when(reviewRepository.findAllByUserIdAndProductIds(1L, List.of(PRODUCT_ID, "other")))
+                .thenReturn(List.of(review));
+
+        assertThat(reviewService.getMyReviews(1L, List.of(PRODUCT_ID, "other")))
+                .extracting(ReviewResponse.Mine::getProductId, ReviewResponse.Mine::getRating)
+                .containsExactly(tuple(PRODUCT_ID, 4));
+    }
+
+    @Test
+    @DisplayName("getMyReviews: 상품 ID가 없거나 100개를 넘으면 400")
+    void getMyReviews_rejectsBadSize() {
+        for (List<String> ids : List.of(List.<String>of(), Collections.nCopies(101, PRODUCT_ID))) {
+            assertThatThrownBy(() -> reviewService.getMyReviews(1L, ids))
+                    .isInstanceOfSatisfying(ReviewException.class, e -> assertThat(e.getErrorCode())
+                            .isEqualTo(ReviewErrorCode.INVALID_PARAMETER));
+        }
+        verifyNoInteractions(reviewRepository);
     }
 }
