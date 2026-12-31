@@ -1,5 +1,6 @@
 package com.omisys.review.server.infrastructure.repository;
 
+import com.omisys.review.server.application.dto.RatingCount;
 import com.omisys.review.server.application.dto.RatingSummary;
 import com.omisys.review.server.domain.model.Review;
 import com.omisys.review.server.domain.repository.ReviewRepository;
@@ -8,6 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -34,6 +36,16 @@ public class ReviewRepositoryImpl implements ReviewRepository {
     @Override
     public Page<Review> findAllByProductId(String productId, Pageable pageable) {
         return jpa.findAllByProductId(productId, pageable);
+    }
+
+    @Override
+    public List<Review> findAllByUserIdAndProductIds(Long userId, List<String> productIds) {
+        return jpa.findAllByUserIdAndProductIdIn(userId, productIds);
+    }
+
+    @Override
+    public List<RatingCount> countByRating(String productId) {
+        return jpa.countByRating(productId);
     }
 
     @Override

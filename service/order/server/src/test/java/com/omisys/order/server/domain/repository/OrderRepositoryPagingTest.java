@@ -85,7 +85,7 @@ class OrderRepositoryPagingTest {
     @Test
     @DisplayName("LIMIT 는 SQL 에 걸리고, 빈 페이지는 주문을 읽지 않는다")
     void pages_in_sql() {
-        repository.getMyOrder(PageRequest.of(0, 2), 1L, null);
+        repository.getMyOrder(PageRequest.of(0, 2), 1L, null, null);
         assertThat(SQL).hasSize(3);
         // DISTINCT 는 MySQL 의 깊은 페이지에서 틀린 주문을 돌려줘 GROUP BY 로 중복을 없앤다
         assertThat(SQL.get(0)).contains("group by", "fetch first").doesNotContain("distinct");
@@ -125,8 +125,17 @@ class OrderRepositoryPagingTest {
         assertThat(between.getContent()).extracting(Order::getOrderId).containsExactly(latest, mouseOnly);
     }
 
+    @Test
+    @DisplayName("내 주문: 상태 필터는 DB에서 걸려 전체 건수도 맞다")
+    void my_orders_by_state() {
+        assertPage(repository.getMyOrder(PageRequest.of(0, 2), 1L, null, OrderState.CANCELED), 1,
+                List.of(second + "[key-a, key-a, mouse]"));
+        assertPage(repository.getMyOrder(PageRequest.of(1, 2), 1L, null, OrderState.COMPLETED), 3,
+                List.of(first + "[key-a, mouse]"));
+    }
+
     private void assertMine(int page, String keyword, long total, List<String> expected) {
-        assertPage(repository.getMyOrder(PageRequest.of(page, 2), 1L, keyword), total, expected);
+        assertPage(repository.getMyOrder(PageRequest.of(page, 2), 1L, keyword, null), total, expected);
     }
 
     private void assertAll(int page, Long userId, String productId, OrderState state, long total,

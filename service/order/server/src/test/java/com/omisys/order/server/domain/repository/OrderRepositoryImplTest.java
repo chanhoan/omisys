@@ -32,7 +32,7 @@ class OrderRepositoryImplTest {
     @Test
     @DisplayName("내 주문은 주문 번호 내림차순이고, 상품이 여럿인 주문도 총계에 한 번만 센다")
     void my_orders() {
-        assertSortedAndCountedOnce(() -> repository.getMyOrder(PAGE, 1L, "키보드"));
+        assertSortedAndCountedOnce(() -> repository.getMyOrder(PAGE, 1L, "키보드", null));
     }
 
     @Test

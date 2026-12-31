@@ -31,7 +31,7 @@ public class PublicPathPolicy {
     );
 
     /** 조회만 공개한다. 같은 경로의 등록·수정·삭제는 로그인이 필요해 접두사가 아니라 메서드와 전체 경로로 가른다. */
-    private static final Pattern PUBLIC_READ_PATHS = Pattern.compile("/api/reviews|/api/events(/[^/]+)?|/api/events/[^/]+/coupons");
+    private static final Pattern PUBLIC_READ_PATHS = Pattern.compile("/api/reviews(/summary)?|/api/events(/[^/]+)?|/api/events/[^/]+/coupons");
 
     /** OpenAPI 문서와 Swagger UI. 열어 둘지는 프로파일이 정한다. */
     private static final List<String> API_DOCS_PATHS = List.of(

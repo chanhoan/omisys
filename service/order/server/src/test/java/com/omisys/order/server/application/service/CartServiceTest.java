@@ -1,5 +1,7 @@
 package com.omisys.order.server.application.service;
 
+import static org.mockito.Mockito.times;
+import static org.assertj.core.api.Assertions.tuple;
 import com.omisys.order.server.infrastructure.client.ProductClient;
 import com.omisys.order.server.infrastructure.client.UserClient;
 import com.omisys.order.server.presentation.response.CartProductResponse;
@@ -77,5 +79,25 @@ class CartServiceTest {
         assertThat(result.get(0).getProductId()).isEqualTo(productId.toString());
         assertThat(result.get(0).getName()).isEqualTo("테스트 상품");
         assertThat(result.get(0).getQuantity()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("재고, 품절, 구매 제한, 색상, 사이즈를 한 번의 조회로 함께 반환한다")
+    void getCart_returnsStockAndOptions() {
+        UUID soldOut = UUID.randomUUID();
+        UUID empty = UUID.randomUUID();
+        when(hashOps.entries(REDIS_KEY)).thenReturn(Map.of(soldOut.toString(), 1, empty.toString(), 1));
+        when(productClient.getProductList(anyList())).thenReturn(List.of(
+                ProductDto.builder().productId(soldOut).stock(5).soldout(true)
+                        .limitCountPerUser(2).mainColor("black").size("M").build(),
+                ProductDto.builder().productId(empty).stock(0).build()));
+
+        List<CartProductResponse> result = cartService.getCart(USER_ID);
+
+        assertThat(result).extracting(CartProductResponse::getStock, CartProductResponse::getSoldOut,
+                        CartProductResponse::getLimitCountPerUser, CartProductResponse::getColor,
+                        CartProductResponse::getSize)
+                .containsExactly(tuple(5, true, 2, "black", "M"), tuple(0, true, 0, null, null));
+        verify(productClient, times(1)).getProductList(anyList());
     }
 }

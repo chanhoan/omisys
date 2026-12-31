@@ -34,6 +34,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -206,5 +207,16 @@ class ReviewControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("getMyReviews: 로그인 사용자 ID로 조회한다")
+    void getMyReviews_usesLoginUser() throws Exception {
+        when(reviewService.getMyReviews(USER_ID, List.of("a", "b"))).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/reviews/me").param("productIds", "a,b"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isArray());
+        verify(reviewService).getMyReviews(USER_ID, List.of("a", "b"));
     }
 }

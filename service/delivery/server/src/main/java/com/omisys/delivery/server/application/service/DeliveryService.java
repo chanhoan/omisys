@@ -45,8 +45,8 @@ public class DeliveryService {
     }
 
     @Transactional(readOnly = true)
-    public Page<DeliveryResponse.MyGet> getMyDelivery(Long userId, Pageable pageable) {
-        return deliveryRepository.getMyDelivery(pageable, userId)
+    public Page<DeliveryResponse.MyGet> getMyDelivery(Long userId, Pageable pageable, String state) {
+        return deliveryRepository.getMyDelivery(pageable, userId, parseState(state))
                 .map(DeliveryMapper::toMyGetResponse);
     }
 
@@ -96,6 +96,14 @@ public class DeliveryService {
         return DeliveryMapper.toGetResponse(delivery);
     }
 
+    @Transactional(readOnly = true)
+    public DeliveryResponse.Get getMyDeliveryByOrder(Long userId, Long orderId) {
+        Delivery delivery = deliveryRepository.findByOrderId(orderId)
+                .orElseThrow(() -> new DeliveryException(DeliveryErrorCode.DELIVERY_NOT_FOUND));
+        validatePermission(userId, delivery);
+        return DeliveryMapper.toGetResponse(delivery);
+    }
+
     /** 주문 취소에 맞춰 배송을 취소한다. 고객 알림은 주문 이벤트로 이미 나가므로 다시 발행하지 않는다. */
     public void cancelByOrder(NotificationOrderDto canceledOrder) {
         Long orderId = canceledOrder.getOrderId();
@@ -122,6 +130,17 @@ public class DeliveryService {
             case CANCELED -> log.info("이미 취소된 배송. orderId={}", orderId);
             default -> log.error("취소된 주문의 배송이 이미 시작됨 — 수동 회수 필요. orderId={} state={}",
                     orderId, delivery.getState());
+        }
+    }
+
+    private DeliveryState parseState(String state) {
+        if (state == null || state.isBlank()) {
+            return null;
+        }
+        try {
+            return DeliveryState.valueOf(state);
+        } catch (IllegalArgumentException e) {
+            throw new DeliveryException(DeliveryErrorCode.DELIVERY_STATE_NOT_FOUND);
         }
     }
 

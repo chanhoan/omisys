@@ -97,8 +97,9 @@ public class OrderController {
     public ApiResponse<Page<OrderResponse.MyOrderGetResponse>> getMyOrder(
             @AuthenticationPrincipal JwtClaim userClaim,
             Pageable pageable,
-            @RequestParam(required = false, name = "keyword") String keyword) {
-        return ApiResponse.ok(orderService.getMyOrder(pageable, userClaim.getUserId(), keyword));
+            @RequestParam(required = false, name = "keyword") String keyword,
+            @RequestParam(required = false) String state) {
+        return ApiResponse.ok(orderService.getMyOrder(pageable, userClaim.getUserId(), keyword, state));
     }
 
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_MANAGER')")

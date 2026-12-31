@@ -3,6 +3,7 @@ package com.omisys.delivery.server.domain.repository;
 import static com.omisys.delivery.server.domain.model.QDelivery.delivery;
 
 import com.omisys.delivery.server.domain.model.Delivery;
+import com.omisys.delivery.server.domain.model.vo.DeliveryState;
 import com.querydsl.core.BooleanBuilder;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import lombok.RequiredArgsConstructor;
@@ -18,9 +19,12 @@ public class DeliveryRepositoryImpl implements DeliveryRepositoryCustom {
     private final JPAQueryFactory queryFactory;
 
     @Override
-    public Page<Delivery> getMyDelivery(Pageable pageable, Long userId) {
+    public Page<Delivery> getMyDelivery(Pageable pageable, Long userId, DeliveryState state) {
+        BooleanBuilder predicate = new BooleanBuilder(delivery.userId.eq(userId));
+        if (state != null) predicate.and(delivery.state.eq(state));
+
         List<Delivery> deliveries = queryFactory.selectFrom(delivery)
-                .where(delivery.userId.eq(userId))
+                .where(predicate)
                 .orderBy(delivery.deliveryId.desc())
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
@@ -28,7 +32,7 @@ public class DeliveryRepositoryImpl implements DeliveryRepositoryCustom {
 
         Long totalSize = queryFactory.select(delivery.count())
                 .from(delivery)
-                .where(delivery.userId.eq(userId))
+                .where(predicate)
                 .fetchOne();
 
         long totalElements = totalSize != null ? totalSize : 0;

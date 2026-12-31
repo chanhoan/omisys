@@ -8,7 +8,7 @@ import org.springframework.data.domain.Pageable;
 
 public interface OrderRepositoryCustom {
 
-    Page<Order> getMyOrder(Pageable pageable, Long userId, String keyword);
+    Page<Order> getMyOrder(Pageable pageable, Long userId, String keyword, OrderState state);
 
     Page<Order> getAllOrder(Pageable pageable, Long orderUserId, String productId, OrderState state,
                              LocalDateTime from, LocalDateTime to);

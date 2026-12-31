@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.Comparator;
 import java.util.List;
@@ -80,7 +81,10 @@ public class PaymentInternalService {
             body.setOrderName(request.getOrderName());
             body.setAmount(request.getAmount());
             body.setSuccessUrl(SUCCESS_URL);
-            body.setFailUrl(FAIL_URL);
+            // 사용자가 결제창을 닫으면 Toss는 orderId를 주지 않으므로 주문 ID를 직접 실어 둔다
+            body.setFailUrl(UriComponentsBuilder.fromUriString(FAIL_URL)
+                    .queryParam("shopOrderId", request.getOrderId())
+                    .toUriString());
 
             HttpEntity<PaymentRequest.CreateExt> entity = new HttpEntity<>(body, headers);
 

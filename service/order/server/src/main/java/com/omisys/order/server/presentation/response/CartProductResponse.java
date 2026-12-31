@@ -20,6 +20,12 @@ public class CartProductResponse {
     private BigDecimal originalPrice;
     private BigDecimal discountedPrice;
     private Double discountPercent;
+    private Integer stock;
+    private Boolean soldOut;
+    /** 상품에 저장된 값 그대로다. 주문 생성에서는 아직 검사하지 않는다 */
+    private Integer limitCountPerUser;
+    private String color;
+    private String size;
 
     public static CartProductResponse from(ProductDto product, Integer quantity) {
         return new CartProductResponse(
@@ -29,7 +35,12 @@ public class CartProductResponse {
                 product.getThumbnailImgUrl(),
                 product.getOriginalPrice(),
                 product.getDiscountedPrice(),
-                product.getDiscountPercent());
+                product.getDiscountPercent(),
+                product.getStock(),
+                product.isSoldout() || product.getStock() <= 0,
+                product.getLimitCountPerUser(),
+                product.getMainColor(),
+                product.getSize());
     }
 
 }

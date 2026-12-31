@@ -5,8 +5,34 @@ import lombok.Builder;
 import lombok.Getter;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 public class ReviewResponse {
+
+    @Getter
+    @Builder
+    public static class Rating {
+        private String productId;
+        private long reviewCount;
+        private double averageRating;
+        private Map<Integer, Long> ratingCounts;
+    }
+
+    @Getter
+    @Builder
+    public static class Mine {
+        private String productId;
+        private Long reviewId;
+        private Integer rating;
+
+        public static Mine from(Review review) {
+            return Mine.builder()
+                    .productId(review.getProductId())
+                    .reviewId(review.getId())
+                    .rating(review.getRating())
+                    .build();
+        }
+    }
 
     @Getter
     @Builder

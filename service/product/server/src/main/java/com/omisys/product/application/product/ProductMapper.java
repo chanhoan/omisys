@@ -17,6 +17,10 @@ public class ProductMapper {
                 .discountedPrice(product.getDiscountedPrice())
                 .stock(product.getStock())
                 .tags(product.getTags())
+                .soldout(product.isSoldout())
+                .limitCountPerUser(product.getLimitCountPerUser())
+                .mainColor(product.getMainColor())
+                .size(product.getSize())
                 .build();
     }
 

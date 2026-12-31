@@ -20,11 +20,12 @@ public class OrderRepositoryImpl implements OrderRepositoryCustom {
     private final JPAQueryFactory queryFactory;
 
     @Override
-    public Page<Order> getMyOrder(Pageable pageable, Long userId, String keyword) {
+    public Page<Order> getMyOrder(Pageable pageable, Long userId, String keyword, OrderState state) {
         BooleanBuilder predicate = new BooleanBuilder(order.userId.eq(userId));
         if (keyword != null && !keyword.trim().isEmpty()) {
             predicate.and(orderProduct.productName.containsIgnoreCase(keyword));
         }
+        if (state != null) predicate.and(order.state.eq(state));
 
         List<Order> orders = findPage(pageable, predicate);
 

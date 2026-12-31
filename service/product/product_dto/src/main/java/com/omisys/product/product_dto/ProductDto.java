@@ -20,6 +20,10 @@ public class ProductDto {
     private Double discountPercent;
     private int stock;
     private List<String> tags;
+    private boolean soldout;
+    private int limitCountPerUser;
+    private String mainColor;
+    private String size;
 
     @Builder
     public ProductDto(
@@ -31,7 +35,11 @@ public class ProductDto {
             Double discountPercent,
             int stock,
             List<String> tags,
-            boolean isCoupon) {
+            boolean isCoupon,
+            boolean soldout,
+            int limitCountPerUser,
+            String mainColor,
+            String size) {
         this.productId = productId;
         this.productName = productName;
         this.thumbnailImgUrl = thumbnailImgUrl;
@@ -40,5 +48,9 @@ public class ProductDto {
         this.discountPercent = discountPercent;
         this.stock = stock;
         this.tags = tags;
+        this.soldout = soldout;
+        this.limitCountPerUser = limitCountPerUser;
+        this.mainColor = mainColor;
+        this.size = size;
     }
 }

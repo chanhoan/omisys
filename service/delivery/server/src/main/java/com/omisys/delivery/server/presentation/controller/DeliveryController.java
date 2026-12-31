@@ -27,11 +27,19 @@ public class DeliveryController {
         return ApiResponse.ok(deliveryService.getDelivery(userClaim.getUserId(), deliveryId));
     }
 
+    @GetMapping("/orders/{orderId}")
+    public ApiResponse<DeliveryResponse.Get> getMyDeliveryByOrder(
+            @AuthenticationPrincipal JwtClaim userClaim,
+            @PathVariable Long orderId) {
+        return ApiResponse.ok(deliveryService.getMyDeliveryByOrder(userClaim.getUserId(), orderId));
+    }
+
     @GetMapping("/me")
     public ApiResponse<Page<DeliveryResponse.MyGet>> getMyDelivery(
             @AuthenticationPrincipal JwtClaim userClaim,
-            Pageable pageable) {
-        return ApiResponse.ok(deliveryService.getMyDelivery(userClaim.getUserId(), pageable));
+            Pageable pageable,
+            @RequestParam(required = false) String state) {
+        return ApiResponse.ok(deliveryService.getMyDelivery(userClaim.getUserId(), pageable, state));
     }
 
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_MANAGER')")
