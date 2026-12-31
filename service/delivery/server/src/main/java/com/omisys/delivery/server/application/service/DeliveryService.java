@@ -45,8 +45,8 @@ public class DeliveryService {
     }
 
     @Transactional(readOnly = true)
-    public Page<DeliveryResponse.MyGet> getMyDelivery(Long userId, Pageable pageable) {
-        return deliveryRepository.getMyDelivery(pageable, userId)
+    public Page<DeliveryResponse.MyGet> getMyDelivery(Long userId, Pageable pageable, String state) {
+        return deliveryRepository.getMyDelivery(pageable, userId, parseState(state))
                 .map(DeliveryMapper::toMyGetResponse);
     }
 
@@ -122,6 +122,17 @@ public class DeliveryService {
             case CANCELED -> log.info("이미 취소된 배송. orderId={}", orderId);
             default -> log.error("취소된 주문의 배송이 이미 시작됨 — 수동 회수 필요. orderId={} state={}",
                     orderId, delivery.getState());
+        }
+    }
+
+    private DeliveryState parseState(String state) {
+        if (state == null || state.isBlank()) {
+            return null;
+        }
+        try {
+            return DeliveryState.valueOf(state);
+        } catch (IllegalArgumentException e) {
+            throw new DeliveryException(DeliveryErrorCode.DELIVERY_STATE_NOT_FOUND);
         }
     }
 

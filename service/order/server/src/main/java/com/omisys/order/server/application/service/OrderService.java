@@ -248,9 +248,10 @@ public class OrderService {
         return OrderResponse.OrderGetResponse.from(order, orderProductResponses, payment);
     }
 
-    public Page<OrderResponse.MyOrderGetResponse> getMyOrder(Pageable pageable, Long userId, String keyword) {
+    public Page<OrderResponse.MyOrderGetResponse> getMyOrder(Pageable pageable, Long userId, String keyword,
+                                                             String state) {
         UserDto user = userClient.getUser(userId);
-        Page<Order> orders = orderRepository.getMyOrder(pageable, userId, keyword);
+        Page<Order> orders = orderRepository.getMyOrder(pageable, userId, keyword, parseState(state));
 
         List<OrderResponse.MyOrderGetResponse> responses = new ArrayList<>();
         orders.forEach(
@@ -264,22 +265,25 @@ public class OrderService {
                                                                LocalDateTime from, LocalDateTime to) {
         UserDto user = userClient.getUser(userId);
 
-        OrderState orderState = null;
-        if (state != null && !state.isBlank()) {
-            try {
-                orderState = OrderState.valueOf(state);
-            } catch (IllegalArgumentException e) {
-                throw new OrderException(OrderErrorCode.ORDER_STATE_NOT_FOUND);
-            }
-        }
-
-        Page<Order> orders = orderRepository.getAllOrder(pageable, orderUserId, productId, orderState, from, to);
+        Page<Order> orders = orderRepository.getAllOrder(
+                pageable, orderUserId, productId, parseState(state), from, to);
 
         List<OrderResponse.AllOrderGetResponse> responses = new ArrayList<>();
         orders.forEach(
                 order -> responses.add(OrderResponse.AllOrderGetResponse.from(order)));
 
         return new PageImpl<>(responses, pageable, orders.getTotalElements());
+    }
+
+    private OrderState parseState(String state) {
+        if (state == null || state.isBlank()) {
+            return null;
+        }
+        try {
+            return OrderState.valueOf(state);
+        } catch (IllegalArgumentException e) {
+            throw new OrderException(OrderErrorCode.ORDER_STATE_NOT_FOUND);
+        }
     }
 
     public NotificationOrderDto getNotificationOrder(Long orderId) {
