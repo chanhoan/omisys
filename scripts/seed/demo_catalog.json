@@ -1,0 +1,1499 @@
+{
+ "users": [
+  {
+   "username": "demo01",
+   "nickname": "민트초코"
+  },
+  {
+   "username": "demo02",
+   "nickname": "주말산책"
+  },
+  {
+   "username": "demo03",
+   "nickname": "포근한오후"
+  },
+  {
+   "username": "demo04",
+   "nickname": "서울러"
+  },
+  {
+   "username": "demo05",
+   "nickname": "느린하루"
+  },
+  {
+   "username": "demo06",
+   "nickname": "달빛서랍"
+  },
+  {
+   "username": "demo07",
+   "nickname": "겨울귤"
+  },
+  {
+   "username": "demo08",
+   "nickname": "오후세시"
+  },
+  {
+   "username": "demo09",
+   "nickname": "걷는사람"
+  },
+  {
+   "username": "demo10",
+   "nickname": "연두빛"
+  },
+  {
+   "username": "demo11",
+   "nickname": "보리차한잔"
+  },
+  {
+   "username": "demo12",
+   "nickname": "새벽산책"
+  }
+ ],
+ "products": [
+  {
+   "photo": "duffel-brown",
+   "name": "빈티지 레더 더플백 브라운",
+   "brand": "밀레니엄",
+   "category": "가방",
+   "color": "브라운",
+   "size": "FREE",
+   "price": 159000,
+   "discountPercent": 20,
+   "stock": 24,
+   "limitCountPerUser": 0,
+   "tags": [
+    "여행",
+    "COUPON"
+   ],
+   "description": "앞주머니와 버클 장식이 돋보이는 원통형 더플백입니다. 손잡이와 어깨끈이 있어 주말여행에 들기 좋습니다.",
+   "reviews": [
+    {
+     "user": "demo01",
+     "rating": 5,
+     "content": "1박 2일 짐이 넉넉하게 들어가요. 색이 사진처럼 깊고 고급스러워서 만족합니다."
+    },
+    {
+     "user": "demo02",
+     "rating": 4,
+     "content": "수납은 정말 좋은데 가득 채우면 조금 묵직해요. 그래도 분위기가 있어서 자주 들 것 같아요."
+    },
+    {
+     "user": "demo05",
+     "rating": 5,
+     "content": "앞주머니에 충전기랑 여권 넣어 다니기 편했어요."
+    }
+   ]
+  },
+  {
+   "photo": "bag-915",
+   "name": "소프트 보스턴백 카멜",
+   "brand": "모노트립",
+   "category": "가방",
+   "color": "카멜",
+   "size": "FREE",
+   "price": 89000,
+   "discountPercent": 0,
+   "stock": 37,
+   "limitCountPerUser": 0,
+   "tags": [
+    "여행",
+    "COUPON"
+   ],
+   "description": "각을 잡지 않아 편안하게 늘어지는 보스턴백이에요. 운동복이나 하룻밤 짐을 툭 넣고 나가기 좋습니다.",
+   "reviews": [
+    {
+     "user": "demo09",
+     "rating": 4,
+     "content": "헬스장 갈 때 씁니다. 가볍고 신발까지 들어가요."
+    },
+    {
+     "user": "demo11",
+     "rating": 3,
+     "content": "안에 칸이 더 있으면 좋겠어요. 색은 예쁩니다."
+    }
+   ]
+  },
+  {
+   "photo": "bag-423",
+   "name": "버클 새들백 브라운",
+   "brand": "레이어드",
+   "category": "가방",
+   "color": "브라운",
+   "size": "FREE",
+   "price": 128000,
+   "discountPercent": 15,
+   "stock": 19,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데일리",
+    "COUPON"
+   ],
+   "description": "둥근 덮개를 열면 누빔 안감이 보이는 새들백. 따뜻한 갈색이라 청바지에 걸치기만 해도 분위기가 납니다.",
+   "reviews": []
+  },
+  {
+   "photo": "bag-228",
+   "name": "데일리 플랩 백팩 핑크",
+   "brand": "블루문",
+   "category": "가방",
+   "color": "핑크",
+   "size": "FREE",
+   "price": 72000,
+   "discountPercent": 0,
+   "stock": 0,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데일리",
+    "COUPON"
+   ],
+   "description": "은은한 분홍빛의 부드러운 백팩입니다. 가볍게 한쪽 어깨에 걸쳐도 모양이 예쁘게 잡혀요.",
+   "reviews": []
+  },
+  {
+   "photo": "bag-916",
+   "name": "스퀘어 토트 백팩 카키",
+   "brand": "솔트앤파인",
+   "category": "가방",
+   "color": "카키",
+   "size": "FREE",
+   "price": 84000,
+   "discountPercent": 0,
+   "stock": 52,
+   "limitCountPerUser": 0,
+   "tags": [
+    "통학",
+    "COUPON"
+   ],
+   "description": "손잡이로 들면 토트, 등에 메면 백팩. 앞쪽 덮개 주머니가 있어 자주 꺼내는 물건을 챙기기 편합니다.",
+   "reviews": []
+  },
+  {
+   "photo": "bag-920",
+   "name": "레더 버킷백 탄",
+   "brand": "밀레니엄",
+   "category": "가방",
+   "color": "브라운",
+   "size": "FREE",
+   "price": 142000,
+   "discountPercent": 0,
+   "stock": 16,
+   "limitCountPerUser": 0,
+   "tags": [
+    "오피스룩",
+    "COUPON"
+   ],
+   "description": "곧게 선 원통 실루엣에 금빛 버클을 더했습니다. 책상 옆에 세워 두어도 흐트러지지 않아요.",
+   "reviews": []
+  },
+  {
+   "photo": "bag-989",
+   "name": "가죽 메신저백 브라운",
+   "brand": "노르딕랩",
+   "category": "가방",
+   "color": "브라운",
+   "size": "FREE",
+   "price": 119000,
+   "discountPercent": 0,
+   "stock": 28,
+   "limitCountPerUser": 0,
+   "tags": [
+    "통근",
+    "COUPON"
+   ],
+   "description": "앞 버클 두 개가 단정한 인상을 주는 메신저백. 어깨끈을 걸면 서류와 작은 소지품이 정리됩니다.",
+   "reviews": [
+    {
+     "user": "demo04",
+     "rating": 5,
+     "content": "노트북 파우치랑 서류가 딱 맞게 들어가서 출근용으로 씁니다."
+    }
+   ]
+  },
+  {
+   "photo": "bag-467",
+   "name": "버클 포켓 백팩 블랙",
+   "brand": "블루문",
+   "category": "가방",
+   "color": "블랙",
+   "size": "FREE",
+   "price": 99000,
+   "discountPercent": 0,
+   "stock": 80,
+   "limitCountPerUser": 0,
+   "tags": [
+    "NEW",
+    "COUPON"
+   ],
+   "description": "검정 바탕에 갈색 가죽 끈을 덧댄 백팩입니다. 앞주머니와 덮개가 있어 노트와 책을 나눠 담기 좋아요.",
+   "reviews": [
+    {
+     "user": "demo03",
+     "rating": 5,
+     "content": "주머니가 많아 정리하기 좋아요"
+    },
+    {
+     "user": "demo08",
+     "rating": 4,
+     "content": "어깨끈이 생각보다 푹신합니다. 가죽 끈 색이 포인트가 돼요."
+    },
+    {
+     "user": "demo12",
+     "rating": 5,
+     "content": "검정이라 때 탈 걱정이 적고 여행 내내 잘 멨습니다."
+    }
+   ]
+  },
+  {
+   "photo": "bag-208",
+   "name": "캔버스 플랩 배낭 베이지",
+   "brand": "코튼하우스",
+   "category": "가방",
+   "color": "베이지",
+   "size": "FREE",
+   "price": 67000,
+   "discountPercent": 30,
+   "stock": 44,
+   "limitCountPerUser": 0,
+   "tags": [
+    "여행",
+    "COUPON"
+   ],
+   "description": "빈티지한 색감의 캔버스 배낭. 큼직한 앞주머니 덕분에 하루 나들이 짐이 넉넉히 들어갑니다.",
+   "reviews": []
+  },
+  {
+   "photo": "belt-black",
+   "name": "클래식 레더 벨트 블랙",
+   "brand": "노르딕랩",
+   "category": "벨트",
+   "color": "블랙",
+   "size": "FREE",
+   "price": 39000,
+   "discountPercent": 0,
+   "stock": 120,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데일리",
+    "COUPON"
+   ],
+   "description": "은색 버클을 단 검정 벨트입니다. 오돌토돌한 표면과 흰 스티치가 포인트라 청바지와 슬랙스에 두루 어울립니다.",
+   "reviews": [
+    {
+     "user": "demo03",
+     "rating": 5,
+     "content": "버클이 과하지 않아서 정장에도 청바지에도 잘 맞아요."
+    },
+    {
+     "user": "demo04",
+     "rating": 4,
+     "content": "처음엔 살짝 뻣뻣했는데 며칠 하니 편해졌어요."
+    }
+   ]
+  },
+  {
+   "photo": "belt-1036",
+   "name": "슬림 핀버클 정장 벨트 블랙",
+   "brand": "메리디안",
+   "category": "벨트",
+   "color": "블랙",
+   "size": "FREE",
+   "price": 34000,
+   "discountPercent": 20,
+   "stock": 65,
+   "limitCountPerUser": 0,
+   "tags": [
+    "오피스룩",
+    "COUPON"
+   ],
+   "description": "매끈한 검정 가죽에 가는 선을 넣고 각진 핀 버클을 달았습니다. 셔츠를 넣어 입는 날에 단정해요.",
+   "reviews": []
+  },
+  {
+   "photo": "knit-gray",
+   "name": "케이블 소매 오버핏 니트 그레이",
+   "brand": "포레스트",
+   "category": "니트",
+   "color": "그레이",
+   "size": "FREE",
+   "price": 69000,
+   "discountPercent": 0,
+   "stock": 60,
+   "limitCountPerUser": 0,
+   "tags": [
+    "NEW",
+    "COUPON"
+   ],
+   "description": "소매에 꽈배기 짜임을 넣은 넉넉한 실루엣의 니트입니다. 엉덩이를 살짝 덮는 기장이라 편안하게 걸치기 좋습니다.",
+   "reviews": [
+    {
+     "user": "demo02",
+     "rating": 5,
+     "content": "품이 넉넉해서 이너 두껍게 입어도 편해요."
+    },
+    {
+     "user": "demo06",
+     "rating": 4,
+     "content": "따뜻한데 소매가 조금 긴 편이에요."
+    }
+   ]
+  },
+  {
+   "photo": "knit-beige",
+   "name": "골지 라운드 니트 베이지",
+   "brand": "코튼하우스",
+   "category": "니트",
+   "color": "베이지",
+   "size": "M",
+   "price": 59000,
+   "discountPercent": 0,
+   "stock": 45,
+   "limitCountPerUser": 0,
+   "tags": [
+    "NEW",
+    "COUPON"
+   ],
+   "description": "도톰한 골 짜임이 살아 있는 베이지 니트입니다. 차분한 색이라 어떤 하의와도 편하게 어울립니다.",
+   "reviews": [
+    {
+     "user": "demo07",
+     "rating": 5,
+     "content": "M 샀는데 적당히 여유 있어요. 색이 차분해서 손이 자주 가요."
+    },
+    {
+     "user": "demo10",
+     "rating": 4,
+     "content": "보풀은 아직 없어요."
+    },
+    {
+     "user": "demo01",
+     "rating": 3,
+     "content": "목이 살짝 답답하게 느껴졌어요. 소재는 부드럽습니다."
+    }
+   ]
+  },
+  {
+   "photo": "knit-121",
+   "name": "브이넥 울블렌드 스웨터 그레이",
+   "brand": "메리디안",
+   "category": "니트",
+   "color": "그레이",
+   "size": "L",
+   "price": 79000,
+   "discountPercent": 15,
+   "stock": 33,
+   "limitCountPerUser": 0,
+   "tags": [
+    "오피스룩",
+    "COUPON"
+   ],
+   "description": "셔츠와 타이 위에 겹쳐 입기 좋은 브이넥. 잔잔한 멜란지 회색이라 재킷 안에서도 튀지 않습니다.",
+   "reviews": []
+  },
+  {
+   "photo": "knit-127",
+   "name": "단추 여밈 가디건 오트밀",
+   "brand": "하루의결",
+   "category": "니트",
+   "color": "아이보리",
+   "size": "FREE",
+   "price": 64000,
+   "discountPercent": 0,
+   "stock": 27,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데일리",
+    "COUPON"
+   ],
+   "description": "나무색 단추가 달린 오트밀빛 가디건이에요. 앞주머니가 있고 품이 편해서 실내에서 걸치기 좋습니다.",
+   "reviews": [
+    {
+     "user": "demo05",
+     "rating": 5,
+     "content": "사무실에 두고 걸치는 용도인데 딱이에요. 단추가 예쁩니다."
+    }
+   ]
+  },
+  {
+   "photo": "knit-119",
+   "name": "청키 니트 풀오버 화이트",
+   "brand": "코튼하우스",
+   "category": "니트",
+   "color": "화이트",
+   "size": "FREE",
+   "price": 56000,
+   "discountPercent": 0,
+   "stock": 38,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데일리",
+    "COUPON"
+   ],
+   "description": "굵은 실로 오밀조밀하게 짠 흰 니트입니다. 긴 소매 끝 골지가 손등을 살짝 덮어요.",
+   "reviews": []
+  },
+  {
+   "photo": "outer-177",
+   "name": "퍼 후드 패딩 점퍼 그레이",
+   "brand": "솔트앤파인",
+   "category": "아우터",
+   "color": "그레이",
+   "size": "M",
+   "price": 189000,
+   "discountPercent": 0,
+   "stock": 42,
+   "limitCountPerUser": 0,
+   "tags": [
+    "NEW",
+    "COUPON"
+   ],
+   "description": "후드 둘레에 풍성한 퍼를 두른 누빔 패딩. 눈 오는 날에도 목과 귀까지 감싸 줍니다.",
+   "reviews": [
+    {
+     "user": "demo08",
+     "rating": 5,
+     "content": "눈 오는 날 입었는데 정말 따뜻했어요. M이 여유 있게 맞습니다."
+    },
+    {
+     "user": "demo11",
+     "rating": 4,
+     "content": "퍼가 풍성해서 예쁜데 보관할 때 부피가 있어요."
+    },
+    {
+     "user": "demo02",
+     "rating": 5,
+     "content": "후드가 깊어서 바람을 잘 막아요"
+    }
+   ]
+  },
+  {
+   "photo": "outer-377",
+   "name": "클래식 데님 재킷 블루",
+   "brand": "베이직핏",
+   "category": "아우터",
+   "color": "블루",
+   "size": "S",
+   "price": 69000,
+   "discountPercent": 0,
+   "stock": 55,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데일리",
+    "COUPON"
+   ],
+   "description": "밑단 단추로 핏을 조절하는 기본 청재킷. 선명한 파란색이라 검정 하의와 잘 맞습니다.",
+   "reviews": [
+    {
+     "user": "demo06",
+     "rating": 4,
+     "content": "S가 딱 맞아요. 처음엔 빳빳해서 길들이는 중입니다."
+    },
+    {
+     "user": "demo10",
+     "rating": 5,
+     "content": "사진 색 그대로예요. 봄에도 잘 입을 것 같아요."
+    }
+   ]
+  },
+  {
+   "photo": "outer-168",
+   "name": "워싱 데님 트러커 진청",
+   "brand": "베이직핏",
+   "category": "아우터",
+   "color": "네이비",
+   "size": "L",
+   "price": 76000,
+   "discountPercent": 30,
+   "stock": 31,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데일리",
+    "COUPON"
+   ],
+   "description": "자연스럽게 해진 워싱을 살린 진청 재킷입니다. 어깨가 넉넉해 후드 위에도 걸칠 수 있어요.",
+   "reviews": []
+  },
+  {
+   "photo": "outer-193",
+   "name": "후드 레인 파카 옐로",
+   "brand": "모노트립",
+   "category": "아우터",
+   "color": "옐로",
+   "size": "XL",
+   "price": 112000,
+   "discountPercent": 0,
+   "stock": 23,
+   "limitCountPerUser": 0,
+   "tags": [
+    "아웃도어",
+    "COUPON"
+   ],
+   "description": "흐린 날 눈에 확 띄는 노란 파카. 후드를 덮어쓰면 가벼운 눈비는 걱정을 덜 수 있습니다.",
+   "reviews": [
+    {
+     "user": "demo09",
+     "rating": 4,
+     "content": "노란색이 생각보다 선명해서 기분 좋아져요. XL은 꽤 넉넉합니다."
+    }
+   ]
+  },
+  {
+   "photo": "outer-572",
+   "name": "후드 필드 점퍼 카멜",
+   "brand": "오브제룸",
+   "category": "아우터",
+   "color": "브라운",
+   "size": "M",
+   "price": 134000,
+   "discountPercent": 20,
+   "stock": 26,
+   "limitCountPerUser": 0,
+   "tags": [
+    "아웃도어",
+    "COUPON"
+   ],
+   "description": "황갈색 겉감에 밝은 안감 후드를 더한 점퍼. 허리 아래까지 오는 기장이라 바람 부는 날 든든해요.",
+   "reviews": []
+  },
+  {
+   "photo": "outer-564",
+   "name": "퍼 트리밍 야상 파카 머스터드",
+   "brand": "솔트앤파인",
+   "category": "아우터",
+   "color": "옐로",
+   "size": "L",
+   "price": 198000,
+   "discountPercent": 10,
+   "stock": 18,
+   "limitCountPerUser": 0,
+   "tags": [
+    "겨울",
+    "COUPON"
+   ],
+   "description": "두툼한 퍼 후드가 얼굴을 깊게 감싸는 머스터드색 파카입니다. 한겨울 야외에서 진가가 나옵니다.",
+   "reviews": []
+  },
+  {
+   "photo": "outer-166",
+   "name": "다이아 퀼팅 후드 재킷 포레스트그린",
+   "brand": "포레스트",
+   "category": "아우터",
+   "color": "그린",
+   "size": "L",
+   "price": 108000,
+   "discountPercent": 0,
+   "stock": 47,
+   "limitCountPerUser": 0,
+   "tags": [
+    "NEW",
+    "COUPON"
+   ],
+   "description": "마름모 누빔에 회색 후드를 매치했어요. 부피가 크지 않아 간절기부터 초겨울까지 입기 좋습니다.",
+   "reviews": [
+    {
+     "user": "demo12",
+     "rating": 5,
+     "content": "가볍고 따뜻해요."
+    },
+    {
+     "user": "demo03",
+     "rating": 3,
+     "content": "L인데 제겐 품이 조금 좁았어요. 마감은 깔끔합니다."
+    }
+   ]
+  },
+  {
+   "photo": "outer-569",
+   "name": "에코 퍼 숄 베스트 그레이",
+   "brand": "오브제룸",
+   "category": "아우터",
+   "color": "그레이",
+   "size": "FREE",
+   "price": 87000,
+   "discountPercent": 40,
+   "stock": 14,
+   "limitCountPerUser": 0,
+   "tags": [
+    "포인트",
+    "COUPON"
+   ],
+   "description": "어깨에 걸치면 코디가 확 살아나는 회색 인조 퍼. 줄무늬 티셔츠처럼 단순한 옷 위에 추천해요.",
+   "reviews": []
+  },
+  {
+   "photo": "tee-26",
+   "name": "배색 링거 반팔 티 화이트",
+   "brand": "베이직핏",
+   "category": "티셔츠",
+   "color": "화이트",
+   "size": "L",
+   "price": 24000,
+   "discountPercent": 0,
+   "stock": 130,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데일리",
+    "COUPON"
+   ],
+   "description": "목둘레와 소매 끝을 짙은 색으로 두른 링거 티. 담백한데 밋밋하지 않아요.",
+   "reviews": [
+    {
+     "user": "demo04",
+     "rating": 5,
+     "content": "배색이 귀여워서 색 다르게 하나 더 사고 싶어요."
+    },
+    {
+     "user": "demo07",
+     "rating": 4,
+     "content": "세탁해도 목이 안 늘어났어요."
+    }
+   ]
+  },
+  {
+   "photo": "tee-71",
+   "name": "드롭숄더 반팔 티 올리브",
+   "brand": "하루의결",
+   "category": "티셔츠",
+   "color": "카키",
+   "size": "M",
+   "price": 29000,
+   "discountPercent": 0,
+   "stock": 88,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데일리",
+    "COUPON"
+   ],
+   "description": "어깨선이 자연스럽게 떨어지는 올리브색 티셔츠입니다. 짧은 기장이라 청바지에 그냥 입어도 비율이 좋아요.",
+   "reviews": []
+  },
+  {
+   "photo": "tee-13",
+   "name": "보더 스트라이프 반팔 티 네이비",
+   "brand": "노르딕랩",
+   "category": "티셔츠",
+   "color": "네이비",
+   "size": "XL",
+   "price": 32000,
+   "discountPercent": 0,
+   "stock": 74,
+   "limitCountPerUser": 0,
+   "tags": [
+    "캐주얼",
+    "COUPON"
+   ],
+   "description": "간격이 고른 가로줄 무늬 티. 여름 내내 돌려 입기 좋은 두께감입니다.",
+   "reviews": [
+    {
+     "user": "demo01",
+     "rating": 4,
+     "content": "XL 오버하게 입으려고 샀는데 만족해요."
+    }
+   ]
+  },
+  {
+   "photo": "tee-62",
+   "name": "레이어드 맨투맨 크림",
+   "brand": "오브제룸",
+   "category": "티셔츠",
+   "color": "아이보리",
+   "size": "M",
+   "price": 48000,
+   "discountPercent": 0,
+   "stock": 50,
+   "limitCountPerUser": 0,
+   "tags": [
+    "NEW",
+    "COUPON"
+   ],
+   "description": "밑단 아래로 흰 셔츠 자락이 보이는 레이어드 디자인. 따로 겹쳐 입지 않아도 완성된 느낌이에요.",
+   "reviews": []
+  },
+  {
+   "photo": "tee-527",
+   "name": "캡소매 코튼 티 아이보리",
+   "brand": "코튼하우스",
+   "category": "티셔츠",
+   "color": "아이보리",
+   "size": "S",
+   "price": 19900,
+   "discountPercent": 0,
+   "stock": 95,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데일리",
+    "COUPON"
+   ],
+   "description": "어깨를 살짝 덮는 짧은 소매의 얇은 면 티입니다. 하이웨이스트 하의에 넣어 입기 좋아요.",
+   "reviews": []
+  },
+  {
+   "photo": "tee-549",
+   "name": "레이서백 슬리브리스 네이비",
+   "brand": "베이직핏",
+   "category": "티셔츠",
+   "color": "네이비",
+   "size": "S",
+   "price": 17900,
+   "discountPercent": 30,
+   "stock": 66,
+   "limitCountPerUser": 0,
+   "tags": [
+    "여름",
+    "COUPON"
+   ],
+   "description": "등 라인이 시원하게 들어간 민소매. 운동할 때나 셔츠 안에 받쳐 입기 편합니다.",
+   "reviews": []
+  },
+  {
+   "photo": "shirt-63",
+   "name": "옥스퍼드 버튼다운 셔츠 블루",
+   "brand": "메리디안",
+   "category": "셔츠",
+   "color": "블루",
+   "size": "L",
+   "price": 52000,
+   "discountPercent": 0,
+   "stock": 58,
+   "limitCountPerUser": 0,
+   "tags": [
+    "오피스룩",
+    "COUPON"
+   ],
+   "description": "잔잔한 하늘빛 옥스퍼드 원단의 버튼다운. 소매를 두어 번 걷으면 편안한 분위기가 납니다.",
+   "reviews": [
+    {
+     "user": "demo08",
+     "rating": 5,
+     "content": "출근할 때 자주 입습니다. L이 어깨에 잘 맞고 원단이 탄탄해요."
+    },
+    {
+     "user": "demo05",
+     "rating": 4,
+     "content": "구김은 조금 가지만 걷어 입으면 티 안 나요."
+    }
+   ]
+  },
+  {
+   "photo": "shirt-77",
+   "name": "투포켓 데님 셔츠 민트블루",
+   "brand": "레이어드",
+   "category": "셔츠",
+   "color": "민트",
+   "size": "S",
+   "price": 57000,
+   "discountPercent": 20,
+   "stock": 29,
+   "limitCountPerUser": 0,
+   "tags": [
+    "캐주얼",
+    "COUPON"
+   ],
+   "description": "가슴 양쪽에 뚜껑 주머니를 단 옅은 색 셔츠입니다. 워싱이 부드러워 봄 느낌이 물씬 나요.",
+   "reviews": []
+  },
+  {
+   "photo": "shirt-93",
+   "name": "라이트 워싱 데님 셔츠 블루",
+   "brand": "베이직핏",
+   "category": "셔츠",
+   "color": "블루",
+   "size": "M",
+   "price": 49000,
+   "discountPercent": 0,
+   "stock": 41,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데일리",
+    "COUPON"
+   ],
+   "description": "단독으로도 겉옷으로도 입는 밝은 청셔츠. 흰 티 위에 열어 두면 가장 예뻐요.",
+   "reviews": []
+  },
+  {
+   "photo": "shirt-55",
+   "name": "히든버튼 드레스 셔츠 화이트",
+   "brand": "메리디안",
+   "category": "셔츠",
+   "color": "화이트",
+   "size": "M",
+   "price": 46000,
+   "discountPercent": 0,
+   "stock": 83,
+   "limitCountPerUser": 0,
+   "tags": [
+    "포멀",
+    "COUPON"
+   ],
+   "description": "단추가 겉으로 드러나지 않는 깔끔한 흰 셔츠. 면접이나 격식 있는 자리에 한 장 챙겨 두세요.",
+   "reviews": [
+    {
+     "user": "demo12",
+     "rating": 4,
+     "content": "깔끔해요. M 기준 소매 길이도 적당했습니다."
+    }
+   ]
+  },
+  {
+   "photo": "jeans-navy",
+   "name": "하이웨이스트 버튼 스키니진 네이비",
+   "brand": "베이직핏",
+   "category": "바지",
+   "color": "네이비",
+   "size": "S",
+   "price": 45900,
+   "discountPercent": 0,
+   "stock": 40,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데일리",
+    "COUPON"
+   ],
+   "description": "앞단추 여밈이 보이는 하이웨이스트 팬츠입니다. 짙은 네이비 색이라 밝은 상의를 넣어 입으면 다리가 길어 보입니다.",
+   "reviews": [
+    {
+     "user": "demo04",
+     "rating": 5,
+     "content": "허리선이 높아서 비율이 좋아 보여요. 단추 디테일이 마음에 듭니다."
+    },
+    {
+     "user": "demo05",
+     "rating": 4,
+     "content": "신축성이 괜찮아서 오래 앉아 있어도 편했어요. 기장은 살짝 길어요."
+    }
+   ]
+  },
+  {
+   "photo": "pants-96",
+   "name": "스트레치 스키니 데님 라이트블루",
+   "brand": "베이직핏",
+   "category": "바지",
+   "color": "블루",
+   "size": "M",
+   "price": 43000,
+   "discountPercent": 0,
+   "stock": 77,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데일리",
+    "COUPON"
+   ],
+   "description": "다리선을 따라 붙는 밝은 색 스키니진. 신축성 있는 원단으로 움직임이 편합니다.",
+   "reviews": [
+    {
+     "user": "demo02",
+     "rating": 3,
+     "content": "색은 예쁜데 M이 허리는 맞고 종아리가 좀 끼었어요."
+    },
+    {
+     "user": "demo10",
+     "rating": 5,
+     "content": "잘 늘어나서 하루 종일 편했어요."
+    }
+   ]
+  },
+  {
+   "photo": "pants-907",
+   "name": "하운드투스 와이드 슬랙스 그레이",
+   "brand": "오브제룸",
+   "category": "바지",
+   "color": "그레이",
+   "size": "L",
+   "price": 68000,
+   "discountPercent": 0,
+   "stock": 34,
+   "limitCountPerUser": 0,
+   "tags": [
+    "NEW",
+    "COUPON"
+   ],
+   "description": "촘촘한 체크 무늬가 멋스러운 넉넉한 통바지예요. 밑단을 접어 올려 구두와 함께 입으면 근사합니다.",
+   "reviews": []
+  },
+  {
+   "photo": "pants-536",
+   "name": "데미지 슬림 데님 블루",
+   "brand": "어반스텝",
+   "category": "바지",
+   "color": "블루",
+   "size": "S",
+   "price": 47000,
+   "discountPercent": 30,
+   "stock": 36,
+   "limitCountPerUser": 0,
+   "tags": [
+    "캐주얼",
+    "COUPON"
+   ],
+   "description": "무릎을 과감하게 튼 데미지 진. 도톰한 니트와 함께 입으면 균형이 좋아요.",
+   "reviews": []
+  },
+  {
+   "photo": "pants-346",
+   "name": "자수 포인트 크롭 데님 연청",
+   "brand": "하루의결",
+   "category": "바지",
+   "color": "블루",
+   "size": "M",
+   "price": 54000,
+   "discountPercent": 0,
+   "stock": 25,
+   "limitCountPerUser": 0,
+   "tags": [
+    "포인트",
+    "COUPON"
+   ],
+   "description": "잎사귀 자수를 놓은 발목 기장 청바지입니다. 밋밋한 상의에도 표정이 생겨요.",
+   "reviews": []
+  },
+  {
+   "photo": "dress-407",
+   "name": "새 패턴 랩 원피스 핑크",
+   "brand": "레이어드",
+   "category": "원피스",
+   "color": "핑크",
+   "size": "S",
+   "price": 79000,
+   "discountPercent": 20,
+   "stock": 22,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데이트룩",
+    "COUPON"
+   ],
+   "description": "작은 새가 흩뿌려진 분홍 랩 원피스. 허리 끈을 묶으면 치맛자락이 가볍게 퍼집니다.",
+   "reviews": [
+    {
+     "user": "demo06",
+     "rating": 5,
+     "content": "실물이 더 화사해요. S 입는데 딱 좋았습니다."
+    },
+    {
+     "user": "demo11",
+     "rating": 4,
+     "content": "바람 불면 앞자락이 벌어져서 속바지를 챙겨 입어요."
+    }
+   ]
+  },
+  {
+   "photo": "dress-719",
+   "name": "플라워 롱 원피스 아이보리",
+   "brand": "하루의결",
+   "category": "원피스",
+   "color": "아이보리",
+   "size": "FREE",
+   "price": 92000,
+   "discountPercent": 0,
+   "stock": 0,
+   "limitCountPerUser": 0,
+   "tags": [
+    "휴가",
+    "COUPON"
+   ],
+   "description": "큰 꽃무늬가 은은하게 번진 발목 길이 원피스예요. 여행지 사진에 특히 잘 어울립니다.",
+   "reviews": []
+  },
+  {
+   "photo": "dress-521",
+   "name": "자수 패치 플리츠 원피스 베이지",
+   "brand": "오브제룸",
+   "category": "원피스",
+   "color": "베이지",
+   "size": "M",
+   "price": 98000,
+   "discountPercent": 0,
+   "stock": 30,
+   "limitCountPerUser": 0,
+   "tags": [
+    "NEW",
+    "COUPON"
+   ],
+   "description": "작은 자수 패치를 곳곳에 올리고 밑단에 주름을 잡았습니다. 도톰해서 형태가 잘 유지돼요.",
+   "reviews": []
+  },
+  {
+   "photo": "dress-874",
+   "name": "루즈핏 셔츠 원피스 화이트",
+   "brand": "코튼하우스",
+   "category": "원피스",
+   "color": "화이트",
+   "size": "FREE",
+   "price": 55000,
+   "discountPercent": 0,
+   "stock": 48,
+   "limitCountPerUser": 0,
+   "tags": [
+    "휴가",
+    "COUPON"
+   ],
+   "description": "통이 넉넉한 흰색 미니 원피스. 바람이 잘 통해 한여름에도 가볍게 입습니다.",
+   "reviews": []
+  },
+  {
+   "photo": "dress-731",
+   "name": "슬리브리스 플레어 원피스 화이트",
+   "brand": "레이어드",
+   "category": "원피스",
+   "color": "화이트",
+   "size": "S",
+   "price": 63000,
+   "discountPercent": 0,
+   "stock": 39,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데이트룩",
+    "COUPON"
+   ],
+   "description": "어깨를 드러내고 치마가 풍성하게 퍼지는 흰 원피스입니다. 샌들 하나면 충분해요.",
+   "reviews": []
+  },
+  {
+   "photo": "shoes-895",
+   "name": "플레인토 옥스퍼드 블랙",
+   "brand": "메리디안",
+   "category": "구두",
+   "color": "블랙",
+   "size": "270",
+   "price": 139000,
+   "discountPercent": 0,
+   "stock": 35,
+   "limitCountPerUser": 0,
+   "tags": [
+    "NEW",
+    "COUPON"
+   ],
+   "description": "앞코를 장식 없이 마감한 검정 끈 구두. 정장에 가장 무난하게 신는 기본형입니다.",
+   "reviews": [
+    {
+     "user": "demo09",
+     "rating": 5,
+     "content": "270 정사이즈로 잘 맞습니다. 광이 은은해서 결혼식에 신고 갔어요."
+    },
+    {
+     "user": "demo07",
+     "rating": 4,
+     "content": "첫날은 뒤꿈치가 조금 아팠어요."
+    }
+   ]
+  },
+  {
+   "photo": "shoes-833",
+   "name": "처카 부츠 버건디브라운",
+   "brand": "밀레니엄",
+   "category": "구두",
+   "color": "브라운",
+   "size": "265",
+   "price": 118000,
+   "discountPercent": 15,
+   "stock": 27,
+   "limitCountPerUser": 0,
+   "tags": [
+    "클래식",
+    "COUPON"
+   ],
+   "description": "발목 바로 아래까지 올라오는 끈 여밈 처카. 붉은 기가 도는 갈색 광택이 깊이 있어요.",
+   "reviews": [
+    {
+     "user": "demo01",
+     "rating": 5,
+     "content": "색감이 정말 좋아요. 청바지랑 잘 어울립니다."
+    }
+   ]
+  },
+  {
+   "photo": "shoes-823",
+   "name": "윙팁 브로그 부츠 블랙",
+   "brand": "어반스텝",
+   "category": "구두",
+   "color": "블랙",
+   "size": "275",
+   "price": 149000,
+   "discountPercent": 0,
+   "stock": 17,
+   "limitCountPerUser": 0,
+   "tags": [
+    "겨울",
+    "COUPON"
+   ],
+   "description": "구멍 장식을 넣은 검정 가죽에 흰 통굽을 더했습니다. 클래식과 캐주얼 사이를 좋아한다면.",
+   "reviews": []
+  },
+  {
+   "photo": "shoes-830",
+   "name": "사이드고어 첼시 부츠 다크브라운",
+   "brand": "포레스트",
+   "category": "구두",
+   "color": "브라운",
+   "size": "240",
+   "price": 96000,
+   "discountPercent": 0,
+   "stock": 0,
+   "limitCountPerUser": 0,
+   "tags": [
+    "겨울",
+    "COUPON"
+   ],
+   "description": "끈 없이 쏙 신는 첼시 부츠. 뒤 고리를 잡고 당기면 신고 벗기가 수월합니다.",
+   "reviews": []
+  },
+  {
+   "photo": "shoes-966",
+   "name": "스웨이드 데저트 부츠 블랙",
+   "brand": "노르딕랩",
+   "category": "구두",
+   "color": "블랙",
+   "size": "260",
+   "price": 87000,
+   "discountPercent": 0,
+   "stock": 32,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데일리",
+    "COUPON"
+   ],
+   "description": "부드러운 스웨이드의 검정 데저트 부츠. 힘을 뺀 차림에 어울리는 편안한 모양이에요.",
+   "reviews": []
+  },
+  {
+   "photo": "shoes-531",
+   "name": "레이스업 하이킹 부츠 브라운",
+   "brand": "솔트앤파인",
+   "category": "구두",
+   "color": "브라운",
+   "size": "270",
+   "price": 129000,
+   "discountPercent": 0,
+   "stock": 43,
+   "limitCountPerUser": 0,
+   "tags": [
+    "아웃도어",
+    "COUPON"
+   ],
+   "description": "금속 고리에 끈을 걸어 발목을 단단히 잡아 주는 갈색 부츠. 자갈길에서도 밑창이 든든합니다.",
+   "reviews": []
+  },
+  {
+   "photo": "sneakers-1074",
+   "name": "미니멀 레더 스니커즈 화이트",
+   "brand": "어반스텝",
+   "category": "운동화",
+   "color": "화이트",
+   "size": "240",
+   "price": 69000,
+   "discountPercent": 0,
+   "stock": 91,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데일리",
+    "COUPON"
+   ],
+   "description": "로고 장식을 덜어낸 새하얀 스니커즈. 어두운 양말과 신으면 대비가 산뜻해요.",
+   "reviews": [
+    {
+     "user": "demo02",
+     "rating": 5,
+     "content": "240 딱 맞아요. 어디에나 신기 좋아요."
+    },
+    {
+     "user": "demo08",
+     "rating": 4,
+     "content": "흰색이라 관리가 필요하지만 예뻐요."
+    },
+    {
+     "user": "demo12",
+     "rating": 4,
+     "content": "쿠션은 보통인데 발볼은 편했어요."
+    }
+   ]
+  },
+  {
+   "photo": "sneakers-889",
+   "name": "레더 코트화 브라운",
+   "brand": "밀레니엄",
+   "category": "운동화",
+   "color": "브라운",
+   "size": "275",
+   "price": 89000,
+   "discountPercent": 30,
+   "stock": 24,
+   "limitCountPerUser": 0,
+   "tags": [
+    "캐주얼",
+    "COUPON"
+   ],
+   "description": "갈색 가죽에 흰 밑창을 두른 코트화. 슬랙스에 신어도 어색하지 않습니다.",
+   "reviews": []
+  },
+  {
+   "photo": "sneakers-908",
+   "name": "올화이트 데일리 운동화",
+   "brand": "블루문",
+   "category": "운동화",
+   "color": "화이트",
+   "size": "260",
+   "price": 49000,
+   "discountPercent": 10,
+   "stock": 69,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데일리",
+    "COUPON"
+   ],
+   "description": "끈까지 흰색으로 맞춘 깔끔한 운동화예요. 검정 바지에 신으면 발끝이 환해집니다.",
+   "reviews": []
+  },
+  {
+   "photo": "hat-490",
+   "name": "성근 짜임 라피아 햇 내추럴",
+   "brand": "하루의결",
+   "category": "모자",
+   "color": "베이지",
+   "size": "FREE",
+   "price": 34000,
+   "discountPercent": 0,
+   "stock": 62,
+   "limitCountPerUser": 0,
+   "tags": [
+    "여름",
+    "COUPON"
+   ],
+   "description": "바람이 통하는 성근 짜임의 챙모자. 가는 끈 장식을 리본처럼 묶었습니다.",
+   "reviews": []
+  },
+  {
+   "photo": "hat-493",
+   "name": "울 펠트 페도라 브라운",
+   "brand": "밀레니엄",
+   "category": "모자",
+   "color": "브라운",
+   "size": "FREE",
+   "price": 59000,
+   "discountPercent": 20,
+   "stock": 28,
+   "limitCountPerUser": 0,
+   "tags": [
+    "가을",
+    "COUPON"
+   ],
+   "description": "챙이 넓고 톤이 짙은 갈색 페도라. 코트 차림에 올리면 계절감이 확 살아나요.",
+   "reviews": [
+    {
+     "user": "demo07",
+     "rating": 4,
+     "content": "챙이 빳빳하게 잘 잡혀 있어요. 머리가 큰 편인데 괜찮았습니다."
+    }
+   ]
+  },
+  {
+   "photo": "hat-491",
+   "name": "파나마 햇 아이보리",
+   "brand": "메리디안",
+   "category": "모자",
+   "color": "아이보리",
+   "size": "FREE",
+   "price": 48000,
+   "discountPercent": 0,
+   "stock": 33,
+   "limitCountPerUser": 0,
+   "tags": [
+    "여름",
+    "COUPON"
+   ],
+   "description": "검정 띠를 두른 밝은 색 파나마 햇. 단정한 모양이라 셔츠에도 잘 맞습니다.",
+   "reviews": []
+  },
+  {
+   "photo": "hat-499",
+   "name": "클래식 페도라 차콜",
+   "brand": "노르딕랩",
+   "category": "모자",
+   "color": "그레이",
+   "size": "FREE",
+   "price": 57000,
+   "discountPercent": 0,
+   "stock": 40,
+   "limitCountPerUser": 0,
+   "tags": [
+    "클래식",
+    "COUPON"
+   ],
+   "description": "같은 색 띠를 두른 차분한 회색 중절모입니다. 긴 코트와 잘 어울려요.",
+   "reviews": []
+  },
+  {
+   "photo": "hat-485",
+   "name": "띠 장식 펠트 햇 테라코타",
+   "brand": "포레스트",
+   "category": "모자",
+   "color": "브라운",
+   "size": "FREE",
+   "price": 54000,
+   "discountPercent": 0,
+   "stock": 22,
+   "limitCountPerUser": 0,
+   "tags": [
+    "가을",
+    "COUPON"
+   ],
+   "description": "붉은 벽돌빛 펠트에 짙은 띠를 둘렀습니다. 어두운 겉옷에 포인트가 됩니다.",
+   "reviews": []
+  },
+  {
+   "photo": "hat-656",
+   "name": "와이드브림 울 햇 블랙",
+   "brand": "레이어드",
+   "category": "모자",
+   "color": "블랙",
+   "size": "FREE",
+   "price": 52000,
+   "discountPercent": 0,
+   "stock": 46,
+   "limitCountPerUser": 0,
+   "tags": [
+    "데일리",
+    "COUPON"
+   ],
+   "description": "둥근 크라운과 평평한 챙의 검정 모자. 꽃무늬 원피스와 특히 좋은 짝이에요.",
+   "reviews": []
+  },
+  {
+   "photo": "hat-680",
+   "name": "세일러 캡 화이트",
+   "brand": "오브제룸",
+   "category": "모자",
+   "color": "화이트",
+   "size": "FREE",
+   "price": 27000,
+   "discountPercent": 0,
+   "stock": 0,
+   "limitCountPerUser": 0,
+   "tags": [
+    "포인트",
+    "COUPON"
+   ],
+   "description": "챙을 위로 접어 올린 하얀 선원 모자. 머리 뒤쪽에 얹듯이 쓰면 귀엽습니다.",
+   "reviews": []
+  },
+  {
+   "photo": "hat-378",
+   "name": "방울 비니 오렌지",
+   "brand": "코튼하우스",
+   "category": "모자",
+   "color": "오렌지",
+   "size": "FREE",
+   "price": 22000,
+   "discountPercent": 0,
+   "stock": 110,
+   "limitCountPerUser": 0,
+   "tags": [
+    "겨울",
+    "COUPON"
+   ],
+   "description": "커다란 방울을 단 주황색 니트 비니. 무채색 겨울옷에 색 하나를 더해 줍니다.",
+   "reviews": [
+    {
+     "user": "demo10",
+     "rating": 5,
+     "content": "방울이 크고 귀여워요!"
+    },
+    {
+     "user": "demo11",
+     "rating": 5,
+     "content": "따뜻하고 귀까지 잘 덮여요."
+    }
+   ]
+  },
+  {
+   "photo": "hat-481",
+   "name": "텔레스코프 펠트 햇 올리브",
+   "brand": "모노트립",
+   "category": "모자",
+   "color": "카키",
+   "size": "FREE",
+   "price": 61000,
+   "discountPercent": 0,
+   "stock": 20,
+   "limitCountPerUser": 0,
+   "tags": [
+    "아웃도어",
+    "COUPON"
+   ],
+   "description": "어두운 올리브색 펠트 햇. 숲빛 옷차림에 자연스럽게 섞여 듭니다.",
+   "reviews": [],
+   "detailPhoto": "hat-482"
+  },
+  {
+   "photo": "wallet-913",
+   "name": "버튼 여밈 반지갑 브라운",
+   "brand": "밀레니엄",
+   "category": "지갑",
+   "color": "브라운",
+   "size": "FREE",
+   "price": 45000,
+   "discountPercent": 10,
+   "stock": 57,
+   "limitCountPerUser": 0,
+   "tags": [
+    "선물",
+    "COUPON"
+   ],
+   "description": "똑딱단추로 닫는 갈색 가죽 반지갑입니다. 손에 쏙 들어오는 크기에 무늬를 눌러 넣었어요.",
+   "reviews": []
+  }
+ ],
+ "preorders": [
+  {
+   "product": "버클 포켓 백팩 블랙",
+   "title": "버클 포켓 백팩 2차 입고 사전예약",
+   "quantity": 50
+  },
+  {
+   "product": "케이블 소매 오버핏 니트 그레이",
+   "title": "케이블 니트 그레이 선주문",
+   "quantity": 30
+  },
+  {
+   "product": "퍼 후드 패딩 점퍼 그레이",
+   "title": "퍼 후드 패딩 1월 입고분 예약",
+   "quantity": 20
+  }
+ ],
+ "events": [
+  {
+   "title": "웰컴 위크, 첫 만남 혜택",
+   "product": "퍼 후드 패딩 점퍼 그레이",
+   "content": "새로 오신 분들을 위한 할인 쿠폰을 준비했습니다. 마음에 담아 둔 옷을 부담 없이 만나 보세요.",
+   "coupon": {
+    "name": "웰컴 5,000원 쿠폰",
+    "discountType": "PRICE",
+    "discountValue": 5000,
+    "minBuyPrice": 30000,
+    "quantity": 1000
+   }
+  },
+  {
+   "title": "가방 에디트",
+   "product": "빈티지 레더 더플백 브라운",
+   "content": "출근길부터 주말여행까지 함께할 가방을 모았습니다. 기간 중 쓸 수 있는 10% 쿠폰을 드립니다.",
+   "coupon": {
+    "name": "가방 에디트 10% 쿠폰",
+    "discountType": "PERCENTAGE",
+    "discountValue": 10,
+    "minBuyPrice": 50000,
+    "maxDiscountPrice": 20000,
+    "quantity": 500
+   }
+  },
+  {
+   "title": "슈즈 기획전",
+   "product": "플레인토 옥스퍼드 블랙",
+   "content": "구두와 부츠, 스니커즈를 한자리에 모았습니다. 새 신발과 함께 가볍게 걸어 보세요.",
+   "coupon": {
+    "name": "슈즈 3,000원 쿠폰",
+    "discountType": "PRICE",
+    "discountValue": 3000,
+    "minBuyPrice": 30000,
+    "quantity": 500
+   }
+  }
+ ]
+}
