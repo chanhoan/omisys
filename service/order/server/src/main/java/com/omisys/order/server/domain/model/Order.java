@@ -23,6 +23,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -126,6 +127,11 @@ public class Order extends BaseEntity {
         state = OrderState.COMPLETED;
     }
 
+    /** 결제 요청에 싣는 원 단위 금액이 0원이라 결제 정보 없이 완료되는 주문이다. */
+    public boolean isFree() {
+        return totalRealAmount.longValue() == 0;
+    }
+
     public void updateState(OrderState state) {
         validateNotCanceled();
         this.state = state;
@@ -215,9 +221,11 @@ public class Order extends BaseEntity {
 
         final BigDecimal totalAmount = totalProductAmount.add(shippingAmount);
 
+        // DB 컬럼 자릿수로 미리 내린다. 저장할 때 0.999가 1.00으로 반올림되면 isFree의 답이 달라진다
         final BigDecimal totalRealAmount = totalAmount
                 .subtract(request.getPointPrice() != null ? request.getPointPrice() : BigDecimal.ZERO)
-                .subtract(couponPrice != null ? couponPrice : BigDecimal.ZERO);
+                .subtract(couponPrice != null ? couponPrice : BigDecimal.ZERO)
+                .setScale(2, RoundingMode.FLOOR);
 
         return new PriceInfo(totalQuantity, totalAmount, shippingAmount, totalRealAmount);
     }

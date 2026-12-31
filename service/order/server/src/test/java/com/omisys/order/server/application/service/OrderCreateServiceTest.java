@@ -1,9 +1,14 @@
 
 package com.omisys.order.server.application.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.omisys.common.domain.entity.KafkaTopicConstant;
 import com.omisys.order.order_dto.dto.OrderCreateRequest;
 import com.omisys.order.order_dto.dto.OrderProductInfo;
 import com.omisys.order.server.domain.model.Order;
+import com.omisys.order.server.domain.model.outbox.OutboxEvent;
+import com.omisys.order.server.domain.model.vo.OrderState;
 import com.omisys.order.server.domain.model.vo.OrderType;
 import com.omisys.order.server.exception.OrderErrorCode;
 import com.omisys.order.server.exception.OrderException;
@@ -11,6 +16,7 @@ import com.omisys.order.server.infrastructure.client.PaymentClient;
 import com.omisys.order.server.infrastructure.client.ProductClient;
 import com.omisys.order.server.infrastructure.client.PromotionClient;
 import com.omisys.order.server.infrastructure.client.UserClient;
+import com.omisys.order.server.infrastructure.repository.OutboxEventRepository;
 import com.omisys.order.server.presentation.response.OrderCreateResponse;
 import com.omisys.order.server.domain.repository.OrderProductRepository;
 import com.omisys.order.server.domain.repository.OrderRepository;
@@ -49,6 +55,8 @@ class OrderCreateServiceTest {
     @Mock private PaymentClient paymentClient;
     @Mock private PromotionClient promotionClient;
     @Mock private OrderRollbackService orderRollbackService;
+    @Mock private OutboxEventRepository outboxEventRepository;
+    @Spy private ObjectMapper objectMapper = new ObjectMapper();
 
     @InjectMocks private OrderCreateService orderCreateService;
 
@@ -102,6 +110,8 @@ class OrderCreateServiceTest {
         // then
         assertThat(response.orderId()).isEqualTo(999L);
         assertThat(response.checkoutUrl()).isEqualTo("https://checkout.toss/pay/standard");
+        assertThat(response.paid()).isFalse();
+        verifyNoInteractions(outboxEventRepository);
 
         // ✅ 호출 순서(오케스트레이션) 검증
         InOrder inOrder = inOrder(userClient, productClient, orderRepository, orderProductRepository, cartService, paymentClient);
@@ -540,7 +550,7 @@ class OrderCreateServiceTest {
         doThrow(new OrderException(OrderErrorCode.SERVICE_UNAVAILABLE)).when(productClient).updateStock(any());
 
         // when & then
-        assertThatThrownBy(() -> orderCreateService.createOrder(1L, standardOrder(productId, 0)))
+        assertThatThrownBy(() -> orderCreateService.createOrder(1L, standardOrder(productId, "0")))
                 .isInstanceOf(OrderException.class);
 
         ArgumentCaptor<StockDto.Reduce> stock = ArgumentCaptor.forClass(StockDto.Reduce.class);
@@ -551,9 +561,9 @@ class OrderCreateServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(longs = {8000, 9000}) // 상품 5000 + 배송비 3000
-    @DisplayName("createOrder 실패: 실결제 금액이 0원 이하면 포인트 사용·결제 전에 400으로 거절하고 보상한다")
-    void createOrder_fail_amount_not_positive(long point) {
+    @ValueSource(strings = {"9000", "8000.5", "8000.001"}) // 상품 5000 + 배송비 3000
+    @DisplayName("createOrder 실패: 실결제 금액이 음수면 1원 미만이어도 포인트 사용·결제 전에 400으로 거절하고 보상한다")
+    void createOrder_fail_amount_negative(String point) {
         // given
         String productId = stubOrderable(5000);
         lenient().when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -561,7 +571,7 @@ class OrderCreateServiceTest {
         // when & then
         assertThatThrownBy(() -> orderCreateService.createOrder(1L, standardOrder(productId, point)))
                 .isInstanceOfSatisfying(OrderException.class, e -> {
-                    assertThat(e.getErrorCode()).isEqualTo(OrderErrorCode.ORDER_AMOUNT_NOT_POSITIVE);
+                    assertThat(e.getErrorCode()).isEqualTo(OrderErrorCode.ORDER_AMOUNT_NEGATIVE);
                     assertThat(e.getErrorCode().getStatus().value()).isEqualTo(400);
                 });
 
@@ -569,6 +579,88 @@ class OrderCreateServiceTest {
         verifyNoInteractions(paymentClient);
         verify(orderRollbackService).rollbackTransaction(eq(1L), startsWith("S"),
                 eq(Map.of(productId, 1)), eq(List.of()), isNull(), isNull());
+    }
+
+    @ParameterizedTest
+    // 7999.001은 DB 컬럼(소수 둘째 자리)에 반올림되면 1.00원이 되어 나중에 유료 주문으로 보일 수 있다
+    @ValueSource(strings = {"8000", "7999.5", "7999.001"})
+    @DisplayName("createOrder 성공: 결제할 금액이 1원 미만이면 결제창 없이 완료하고 결제 완료·주문 완료 이벤트를 하나씩 남긴다")
+    void createOrder_free_completesWithoutPayment(String point) throws Exception {
+        String productId = stubOrderable(5000);
+        stubSave();
+        when(userClient.createPointHistory(any())).thenReturn(55L);
+
+        OrderCreateResponse response = orderCreateService.createOrder(1L, standardOrder(productId, point));
+
+        assertThat(response).isEqualTo(new OrderCreateResponse(999L, null, true));
+        verifyNoInteractions(paymentClient, orderRollbackService);
+        verify(cartService).orderCartProduct(1L, Map.of(productId, 1));
+
+        ArgumentCaptor<Order> order = ArgumentCaptor.forClass(Order.class);
+        verify(orderRepository).save(order.capture());
+        assertThat(order.getValue().getState()).isEqualTo(OrderState.COMPLETED);
+        assertThat(order.getValue().getTotalRealAmount().scale()).isLessThanOrEqualTo(2);
+        assertThat(order.getValue().isFree()).isTrue();
+
+        ArgumentCaptor<OutboxEvent> events = ArgumentCaptor.forClass(OutboxEvent.class);
+        verify(outboxEventRepository, times(2)).save(events.capture());
+        OutboxEvent payment = events.getAllValues().get(0);
+        assertThat(payment.getEventType()).isEqualTo(KafkaTopicConstant.PAYMENT_COMPLETED);
+        assertThat(payment.getMessageKey()).isEqualTo("999");
+        JsonNode paid = objectMapper.readTree(payment.getPayload());
+        assertThat(paid.get("orderId").asLong()).isEqualTo(999L);
+        assertThat(paid.get("userId").asLong()).isEqualTo(1L);
+        assertThat(paid.get("amount").asLong()).isZero();
+        assertThat(paid.get("paymentId").isNull()).isTrue();
+        assertThat(paid.get("success").asBoolean()).isTrue();
+
+        OutboxEvent status = events.getAllValues().get(1);
+        assertThat(status.getEventType()).isEqualTo(KafkaTopicConstant.ORDER_STATUS_CHANGED);
+        assertThat(status.getMessageKey()).isEqualTo("1");
+        JsonNode completed = objectMapper.readTree(status.getPayload());
+        assertThat(completed.get("orderId").asLong()).isEqualTo(999L);
+        assertThat(completed.get("orderState").asText()).isEqualTo("주문 완료");
+        assertThat(completed.get("displayProductName").asText()).isEqualTo("상품");
+    }
+
+    @Test
+    @DisplayName("createOrder: 1원이라도 남으면 결제창으로 보낸다")
+    void createOrder_oneWon_goesToPayment() {
+        String productId = stubOrderable(5000);
+        stubSave();
+        when(paymentClient.payment(any())).thenReturn(new PaymentInternalDto.Created("https://toss/1"));
+
+        OrderCreateResponse response = orderCreateService.createOrder(1L, standardOrder(productId, "7999"));
+
+        assertThat(response).isEqualTo(new OrderCreateResponse(999L, "https://toss/1", false));
+        verifyNoInteractions(outboxEventRepository);
+    }
+
+    @Test
+    @DisplayName("createOrder 실패: 0원 주문 완료 처리가 실패하면 재고·쿠폰·포인트만 되돌리고 결제는 건드리지 않는다")
+    void createOrder_free_fails_compensatesWithoutPayment() {
+        String productId = stubOrderable(5000);
+        when(productClient.getProductList(anyList()).get(0).getTags()).thenReturn(List.of("COUPON"));
+        when(promotionClient.applyUserCoupon(77L, 1L, BigDecimal.valueOf(5000))).thenReturn(BigDecimal.valueOf(5000));
+        stubSave();
+        when(userClient.createPointHistory(any())).thenReturn(55L);
+        when(outboxEventRepository.save(any())).thenThrow(new IllegalStateException("db"));
+
+        assertThatThrownBy(() -> orderCreateService.createOrder(1L, new OrderCreateRequest(OrderType.STANDARD.name(),
+                List.of(new OrderProductInfo(productId, 1, 77L)), BigDecimal.valueOf(3000), 100L)))
+                .isInstanceOf(IllegalStateException.class);
+
+        verify(orderRollbackService).rollbackTransaction(eq(1L), startsWith("S"),
+                eq(Map.of(productId, 1)), eq(List.of(77L)), eq(55L), isNull());
+        verifyNoInteractions(paymentClient);
+    }
+
+    private void stubSave() {
+        when(orderRepository.save(any(Order.class))).thenAnswer(inv -> {
+            Order saved = inv.getArgument(0, Order.class);
+            ReflectionTestUtils.setField(saved, "orderId", 999L);
+            return saved;
+        });
     }
 
     private String stubOrderable(long price) {
@@ -583,12 +675,13 @@ class OrderCreateServiceTest {
         when(product.getProductId()).thenReturn(productId);
         when(product.getStock()).thenReturn(10);
         lenient().when(product.getDiscountedPrice()).thenReturn(BigDecimal.valueOf(price));
+        lenient().when(product.getProductName()).thenReturn("상품");
         when(productClient.getProductList(anyList())).thenReturn(List.of(product));
         return productId.toString();
     }
 
-    private OrderCreateRequest standardOrder(String productId, long point) {
+    private OrderCreateRequest standardOrder(String productId, String point) {
         return new OrderCreateRequest(OrderType.STANDARD.name(),
-                List.of(new OrderProductInfo(productId, 1, null)), BigDecimal.valueOf(point), 100L);
+                List.of(new OrderProductInfo(productId, 1, null)), new BigDecimal(point), 100L);
     }
 }

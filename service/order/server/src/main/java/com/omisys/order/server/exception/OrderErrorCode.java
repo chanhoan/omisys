@@ -11,7 +11,7 @@ public enum OrderErrorCode {
     ORDER_CANNOT_CANCEL_WHILE_SHIPPING(HttpStatus.FORBIDDEN, "배송이 시작된 주문은 취소할 수 없습니다. : [%s]"),
     ORDER_CANNOT_DELETE(HttpStatus.FORBIDDEN, "구매 확정된 주문 내역만 삭제 가능합니다. : [%s]"),
     ORDER_CANCELED(HttpStatus.CONFLICT, "취소된 주문은 변경할 수 없습니다. : [%s]"),
-    ORDER_AMOUNT_NOT_POSITIVE(HttpStatus.BAD_REQUEST, "쿠폰과 포인트를 적용한 결제 금액이 0원보다 커야 합니다."),
+    ORDER_AMOUNT_NEGATIVE(HttpStatus.BAD_REQUEST, "쿠폰과 포인트 할인은 주문 금액을 넘을 수 없습니다."),
     ORDER_NOT_AWAITING_PAYMENT(HttpStatus.CONFLICT, "결제 대기 중인 주문이 아닙니다. : [%s]"),
     ORDER_NOT_DELIVERED(HttpStatus.CONFLICT, "배송 완료된 주문만 구매 확정할 수 있습니다. : [%s]"),
     ORDER_PAYMENT_NOT_FOUND(HttpStatus.CONFLICT, "환불할 결제 정보를 찾을 수 없습니다. : [%s]"),

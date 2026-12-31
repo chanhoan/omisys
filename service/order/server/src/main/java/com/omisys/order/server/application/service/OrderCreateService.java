@@ -1,9 +1,14 @@
 package com.omisys.order.server.application.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.omisys.common.domain.entity.KafkaTopicConstant;
 import com.omisys.order.order_dto.dto.OrderCreateRequest;
 import com.omisys.order.order_dto.dto.OrderProductInfo;
+import com.omisys.order.server.application.service.mapper.OrderMapper;
 import com.omisys.order.server.domain.model.Order;
 import com.omisys.order.server.domain.model.OrderProduct;
+import com.omisys.order.server.domain.model.outbox.OutboxEvent;
 import com.omisys.order.server.domain.model.vo.OrderType;
 import com.omisys.order.server.domain.repository.OrderProductRepository;
 import com.omisys.order.server.domain.repository.OrderRepository;
@@ -14,6 +19,8 @@ import com.omisys.order.server.infrastructure.client.PaymentClient;
 import com.omisys.order.server.infrastructure.client.ProductClient;
 import com.omisys.order.server.infrastructure.client.PromotionClient;
 import com.omisys.order.server.infrastructure.client.UserClient;
+import com.omisys.order.server.infrastructure.event.PaymentCompletedEvent;
+import com.omisys.order.server.infrastructure.repository.OutboxEventRepository;
 import com.omisys.payment.payment_dto.dto.PaymentInternalDto;
 import com.omisys.product.product_dto.ProductDto;
 import com.omisys.product.product_dto.StockDto;
@@ -50,6 +57,8 @@ public class OrderCreateService {
     private final PaymentClient paymentClient;
     private final PromotionClient promotionClient;
     private final OrderRollbackService orderRollbackService;
+    private final OutboxEventRepository outboxEventRepository;
+    private final ObjectMapper objectMapper;
 
     @Transactional
     public OrderCreateResponse createOrder(Long userId, OrderCreateRequest request) {
@@ -100,9 +109,8 @@ public class OrderCreateService {
             }
 
             Order order = Order.createOrder(userId, orderNo, request, products, couponPrice, address);
-            // 결제 요청에 싣는 원 단위 금액으로 판정한다
-            if (order.getTotalRealAmount().longValue() <= 0) {
-                throw new OrderException(OrderErrorCode.ORDER_AMOUNT_NOT_POSITIVE);
+            if (order.getTotalRealAmount().signum() < 0) {
+                throw new OrderException(OrderErrorCode.ORDER_AMOUNT_NEGATIVE);
             }
             Long savedOrderId = orderRepository.save(order).getOrderId();
 
@@ -124,6 +132,11 @@ public class OrderCreateService {
 
             if (order.getType().equals(OrderType.STANDARD)) {
                 cartService.orderCartProduct(userId, productQuantities);
+            }
+
+            if (order.isFree()) {
+                completeWithoutPayment(order);
+                return OrderCreateResponse.completed(savedOrderId);
             }
 
             paymentOrderId = savedOrderId;
@@ -152,6 +165,31 @@ public class OrderCreateService {
             throw new OrderException(OrderErrorCode.SERVICE_UNAVAILABLE);
         }
         return created.getCheckoutUrl();
+    }
+
+    // 결제 서비스 대신 결제 완료 이벤트를 내 배송을 만든다. 주문과 함께 커밋되므로 이벤트가 주문보다 먼저 나가지 않는다.
+    // 주문 서비스의 결제 완료 컨슈머는 이미 완료된 주문을 건너뛰므로 알림 이벤트도 여기서 남긴다
+    private void completeWithoutPayment(Order order) {
+        order.complete();
+        saveOutboxEvent(order, KafkaTopicConstant.PAYMENT_COMPLETED, order.getOrderId(),
+                PaymentCompletedEvent.builder()
+                        .orderId(order.getOrderId())
+                        .userId(order.getUserId())
+                        .amount(0L)
+                        .success(true)
+                        .build());
+        saveOutboxEvent(order, KafkaTopicConstant.ORDER_STATUS_CHANGED, order.getUserId(),
+                OrderMapper.toNotificationOrderDto(order, order.getOrderProducts().get(0).getProductName()));
+    }
+
+    private void saveOutboxEvent(Order order, String topic, Long messageKey, Object event) {
+        try {
+            outboxEventRepository.save(OutboxEvent.pending(
+                    "ORDER", String.valueOf(order.getOrderId()), topic, String.valueOf(messageKey),
+                    objectMapper.writeValueAsString(event)));
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to serialize outbox payload for orderId=" + order.getOrderId(), e);
+        }
     }
 
     private String generateUniqueOrderNo(OrderType orderType) {

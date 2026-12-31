@@ -80,7 +80,8 @@ public class OrderService {
         order.validateOrderPermission(user);
         order.validateOrderUpdate();
 
-        SettleResult result = cancelPayment(orderId);
+        // 0원 주문은 결제 정보가 없다. 완료된 주문이므로 CANCELED로 봐야 배송 서비스가 늦은 결제 완료 이벤트를 막는다
+        SettleResult result = order.isFree() ? SettleResult.CANCELED : cancelPayment(orderId);
         if (result == SettleResult.NOT_FOUND && order.getState() == OrderState.COMPLETED) {
             throw new OrderException(OrderErrorCode.ORDER_PAYMENT_NOT_FOUND, orderId);
         }
@@ -243,7 +244,7 @@ public class OrderService {
         order.validateOrderPermission(user);
 
         final List<OrderResponse.OrderProductResponse> orderProductResponses = getOrderProductResponses(order);
-        final PaymentInternalDto.Get payment = paymentClient.getPayment(orderId);
+        final PaymentInternalDto.Get payment = order.isFree() ? null : paymentClient.getPayment(orderId);
 
         return OrderResponse.OrderGetResponse.from(order, orderProductResponses, payment);
     }

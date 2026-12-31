@@ -349,6 +349,9 @@
           "orderId": {
             "format": "int64",
             "type": "integer"
+          },
+          "paid": {
+            "type": "boolean"
           }
         },
         "type": "object"
