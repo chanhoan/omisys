@@ -791,7 +791,7 @@
     },
     "/api/users/me": {
       "get": {
-        "description": "필요 권한: ROLE_USER",
+        "description": "필요 권한: ROLE_USER 또는 ROLE_MANAGER 또는 ROLE_ADMIN",
         "operationId": "getMyPage",
         "responses": {
           "200": {

@@ -301,6 +301,9 @@
           "orderState": {
             "type": "string"
           },
+          "paid": {
+            "type": "boolean"
+          },
           "totalQuantity": {
             "format": "int32",
             "type": "integer"
@@ -1080,6 +1083,37 @@
         ]
       }
     },
+    "/api/orders/{orderId}/checkout": {
+      "post": {
+        "operationId": "checkout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderCreateResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "order-controller"
+        ]
+      }
+    },
     "/api/orders/{orderId}/invoice-number/{invoiceNumber}": {
       "patch": {
         "deprecated": true,
@@ -1101,6 +1135,37 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseLong"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "order-controller"
+        ]
+      }
+    },
+    "/api/orders/{orderId}/purchase-confirm": {
+      "patch": {
+        "operationId": "confirmPurchase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
             }
           }
         ],

@@ -8,10 +8,10 @@
 |---|---|---:|---:|
 | auth | `auth.json` | 4 | 4 |
 | delivery | `delivery.json` | 7 | 7 |
-| order | `order.json` | 14 | 16 |
+| order | `order.json` | 16 | 18 |
 | payment | `payment.json` | 8 | 8 |
 | product | `product.json` | 18 | 23 |
-| promotion | `promotion.json` | 11 | 16 |
+| promotion | `promotion.json` | 12 | 17 |
 | review | `review.json` | 3 | 5 |
 | search | `search.json` | 1 | 1 |
 | user | `user.json` | 27 | 35 |

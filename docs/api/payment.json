@@ -27,6 +27,17 @@
         },
         "type": "object"
       },
+      "Checkout": {
+        "properties": {
+          "checkoutUrl": {
+            "type": "string"
+          },
+          "payable": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "Create": {
         "properties": {
           "amount": {
@@ -377,6 +388,49 @@
         },
         "responses": {
           "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "enum": [
+                    "PAID",
+                    "CANCELED",
+                    "UNPAID",
+                    "NOT_FOUND"
+                  ],
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "payment-internal-controller"
+        ]
+      }
+    },
+    "/internal/payments/checkout": {
+      "post": {
+        "operationId": "checkout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Create"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Checkout"
+                }
+              }
+            },
             "description": "OK"
           }
         },
@@ -416,48 +470,16 @@
         ]
       }
     },
-    "/payments/fail": {
-      "get": {
-        "operationId": "paymentFail",
+    "/internal/payments/{orderId}/expire": {
+      "post": {
+        "operationId": "expirePayment",
         "parameters": [
           {
-            "in": "query",
-            "name": "paymentKey",
+            "in": "path",
+            "name": "orderId",
             "required": true,
             "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "OK"
-          }
-        },
-        "tags": [
-          "payment-controller"
-        ]
-      }
-    },
-    "/payments/mock/keys": {
-      "get": {
-        "description": "필요 권한: ROLE_USER",
-        "operationId": "latestPaymentKeys",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 10,
-              "format": "int32",
+              "format": "int64",
               "type": "integer"
             }
           }
@@ -467,10 +489,13 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
+                  "enum": [
+                    "PAID",
+                    "CANCELED",
+                    "UNPAID",
+                    "NOT_FOUND"
+                  ],
+                  "type": "string"
                 }
               }
             },
@@ -478,18 +503,34 @@
           }
         },
         "tags": [
-          "payment-mock-controller"
+          "payment-internal-controller"
         ]
       }
     },
-    "/payments/mock/success": {
-      "post": {
-        "operationId": "paymentSuccessMock",
+    "/payments/fail": {
+      "get": {
+        "operationId": "paymentFail",
         "parameters": [
           {
             "in": "query",
-            "name": "paymentKey",
+            "name": "code",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "message",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "orderId",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -501,7 +542,7 @@
           }
         },
         "tags": [
-          "payment-mock-controller"
+          "payment-controller"
         ]
       }
     },
@@ -520,13 +561,6 @@
         ],
         "responses": {
           "200": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
             "description": "OK"
           }
         },

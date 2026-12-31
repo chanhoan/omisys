@@ -714,6 +714,21 @@
         },
         "type": "object"
       },
+      "Reduce": {
+        "properties": {
+          "orderNo": {
+            "type": "string"
+          },
+          "productQuantities": {
+            "additionalProperties": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
       "ReviewSummaryDto": {
         "properties": {
           "content": {
@@ -734,6 +749,24 @@
           "userId": {
             "format": "int64",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Rollback": {
+        "properties": {
+          "orderCommitted": {
+            "type": "boolean"
+          },
+          "orderNo": {
+            "type": "string"
+          },
+          "productQuantities": {
+            "additionalProperties": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "object"
           }
         },
         "type": "object"
@@ -1717,11 +1750,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": {
-                  "format": "int32",
-                  "type": "integer"
-                },
-                "type": "object"
+                "$ref": "#/components/schemas/Reduce"
               }
             }
           },
@@ -1744,11 +1773,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": {
-                  "format": "int32",
-                  "type": "integer"
-                },
-                "type": "object"
+                "$ref": "#/components/schemas/Rollback"
               }
             }
           },
