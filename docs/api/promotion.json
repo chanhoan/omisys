@@ -15,6 +15,23 @@
         },
         "type": "object"
       },
+      "ApiResponseListEventCoupon": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/EventCoupon"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "statusName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ApiResponseLong": {
         "properties": {
           "data": {
@@ -117,6 +134,42 @@
           "startAt",
           "title"
         ],
+        "type": "object"
+      },
+      "EventCoupon": {
+        "properties": {
+          "couponId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "discountType": {
+            "type": "string"
+          },
+          "discountValue": {
+            "type": "number"
+          },
+          "endDate": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "maxDiscountPrice": {
+            "type": "number"
+          },
+          "minBuyPrice": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "remainingQuantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "startDate": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "Get": {
@@ -724,6 +777,37 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseLong"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "event-controller"
+        ]
+      }
+    },
+    "/api/events/{eventId}/coupons": {
+      "get": {
+        "operationId": "getEventCoupons",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "eventId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListEventCoupon"
                 }
               }
             },
