@@ -1,0 +1,61 @@
+START browse 2026-12-30T12:40:59Z
+set=3 scenario=browse
+step request count rps p50 p95 p99 max(ms)
+r50 list 1543 25.7 6 7 9 44
+r50 detail 876 14.6 9 11 13 16
+r50 search 582 9.7 8 10 12 37
+r50 ok=100.00% dropped=0 status=200:3001
+r100 list 2997 50.0 4 5 6 37
+r100 detail 1782 29.7 6 8 10 14
+r100 search 1222 20.4 6 8 10 36
+r100 ok=100.00% dropped=0 status=200:6001
+r200 list 5990 99.8 3 4 5 13
+r200 detail 3568 59.5 5 7 8 22
+r200 search 2443 40.7 5 7 8 16
+r200 ok=100.00% dropped=0 status=200:12001
+r400 list 11978 199.6 3 3 5 10
+r400 detail 7221 120.3 4 5 7 12
+r400 search 4802 80.0 5 6 7 12
+r400 ok=100.00% dropped=0 status=200:24001
+r600 list 18029 300.5 3 4 5 16
+r600 detail 10764 179.4 4 5 6 19
+r600 search 7208 120.1 4 6 8 22
+r600 ok=100.00% dropped=0 status=200:36001
+END browse 2026-12-30T12:46:40Z
+START order 2026-12-30T12:47:10Z
+set=3 scenario=order
+step request count rps p50 p95 p99 max(ms)
+r5 cart 301 5.0 14 17 18 24
+r5 order 301 5.0 150 160 166 170
+r5 pay 301 5.0 115 119 122 126
+r5 ok=100.00% dropped=0 status=200:602,302:301
+r10 cart 601 10.0 12 14 16 18
+r10 order 601 10.0 147 193 198 204
+r10 pay 601 10.0 114 157 160 164
+r10 ok=100.00% dropped=0 status=200:1202,302:601
+r20 cart 1201 20.0 10 12 14 25
+r20 order 1201 20.0 182 197 200 207
+r20 pay 1201 20.0 153 158 161 163
+r20 ok=100.00% dropped=0 status=200:2402,302:1201
+r40 cart 2295 38.3 1093 2044 2269 2892
+r40 order 2295 38.3 1947 2900 3104 4897
+r40 pay 2295 38.3 168 185 190 214
+r40 ok=100.00% dropped=106 status=200:4590,302:2295
+r80 cart 3111 51.9 6782 17194 18592 20327
+r80 order 2473 41.2 7970 18287 19519 20345
+r80 pay 2466 41.1 173 201 208 218
+r80 ok=100.00% dropped=1689 status=200:5584,302:2466
+END order 2026-12-30T12:53:00Z
+START coupon 2026-12-30T12:53:30Z
+set=3 scenario=coupon
+step request count rps p50 p95 p99 max(ms)
+burst coupon 1000 - 997 1405 1466 1520
+burst ok=100.00% dropped=0 status=200:1000
+END coupon 2026-12-30T12:53:33Z
+START preorder 2026-12-30T12:54:03Z
+set=3 scenario=preorder
+step request count rps p50 p95 p99 max(ms)
+burst preorder 1000 - 1759 2527 2594 2638
+burst ok=50.00% dropped=0 status=200:500,409:500
+END preorder 2026-12-30T12:54:06Z
+ALLDONE
