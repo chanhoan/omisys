@@ -27,6 +27,13 @@ public class DeliveryController {
         return ApiResponse.ok(deliveryService.getDelivery(userClaim.getUserId(), deliveryId));
     }
 
+    @GetMapping("/orders/{orderId}")
+    public ApiResponse<DeliveryResponse.Get> getMyDeliveryByOrder(
+            @AuthenticationPrincipal JwtClaim userClaim,
+            @PathVariable Long orderId) {
+        return ApiResponse.ok(deliveryService.getMyDeliveryByOrder(userClaim.getUserId(), orderId));
+    }
+
     @GetMapping("/me")
     public ApiResponse<Page<DeliveryResponse.MyGet>> getMyDelivery(
             @AuthenticationPrincipal JwtClaim userClaim,
