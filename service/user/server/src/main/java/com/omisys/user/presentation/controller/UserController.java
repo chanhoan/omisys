@@ -26,7 +26,7 @@ public class UserController {
         return ApiResponse.created(null);
     }
 
-    @PreAuthorize("hasRole('ROLE_USER')")
+    @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_MANAGER', 'ROLE_ADMIN')")
     @GetMapping("/me")
     public ApiResponse<UserResponse.Info> getMyPage(
             @AuthenticationPrincipal JwtClaim jwtClaim
