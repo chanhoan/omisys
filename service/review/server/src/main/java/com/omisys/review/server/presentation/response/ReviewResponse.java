@@ -5,8 +5,18 @@ import lombok.Builder;
 import lombok.Getter;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 public class ReviewResponse {
+
+    @Getter
+    @Builder
+    public static class Rating {
+        private String productId;
+        private long reviewCount;
+        private double averageRating;
+        private Map<Integer, Long> ratingCounts;
+    }
 
     @Getter
     @Builder

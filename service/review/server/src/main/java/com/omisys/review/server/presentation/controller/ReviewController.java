@@ -38,6 +38,11 @@ public class ReviewController {
         return ApiResponse.ok(reviewService.getReviews(productId, pageable));
     }
 
+    @GetMapping("/summary")
+    public ApiResponse<ReviewResponse.Rating> getRating(@RequestParam String productId) {
+        return ApiResponse.ok(reviewService.getRating(productId));
+    }
+
     @GetMapping("/me")
     public ApiResponse<List<ReviewResponse.Mine>> getMyReviews(
             @AuthenticationPrincipal JwtClaim claim,

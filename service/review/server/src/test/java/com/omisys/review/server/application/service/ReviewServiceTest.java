@@ -1,5 +1,6 @@
 package com.omisys.review.server.application.service;
 
+import com.omisys.review.server.application.dto.RatingCount;
 import com.omisys.review.server.application.event.ReviewRatingChangedEvent;
 import com.omisys.review.server.domain.model.Review;
 import com.omisys.review.server.domain.repository.ReviewRepository;
@@ -221,5 +222,28 @@ class ReviewServiceTest {
                             .isEqualTo(ReviewErrorCode.INVALID_PARAMETER));
         }
         verifyNoInteractions(reviewRepository);
+    }
+
+    @Test
+    @DisplayName("getRating: 상품 전체의 평균과 별점별 건수를 주고, 없는 별점은 0이다")
+    void getRating_wholeProduct() {
+        when(reviewRepository.countByRating(PRODUCT_ID))
+                .thenReturn(List.of(new RatingCount(5, 2L), new RatingCount(4, 1L)));
+
+        ReviewResponse.Rating rating = reviewService.getRating(PRODUCT_ID);
+
+        assertThat(rating.getReviewCount()).isEqualTo(3);
+        assertThat(rating.getAverageRating()).isEqualTo(4.7);
+        assertThat(rating.getRatingCounts()).containsExactly(
+                entry(1, 0L), entry(2, 0L), entry(3, 0L), entry(4, 1L), entry(5, 2L));
+    }
+
+    @Test
+    @DisplayName("getRating: 리뷰가 없으면 0, 상품 ID가 비었으면 400")
+    void getRating_emptyAndInvalid() {
+        when(reviewRepository.countByRating(PRODUCT_ID)).thenReturn(List.of());
+
+        assertThat(reviewService.getRating(PRODUCT_ID).getAverageRating()).isZero();
+        assertThatThrownBy(() -> reviewService.getRating(" ")).isInstanceOf(ReviewException.class);
     }
 }

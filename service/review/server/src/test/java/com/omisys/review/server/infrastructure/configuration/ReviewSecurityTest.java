@@ -53,6 +53,8 @@ class ReviewSecurityTest {
     @ParameterizedTest
     @CsvSource({
             "GET, /api/reviews, true",
+            "GET, /api/reviews/summary, true",
+            "POST, /api/reviews/summary, false",
             "GET, /api/reviews/1, false",
             "GET, /api/reviews/me, false",
             "POST, /api/reviews, false",
