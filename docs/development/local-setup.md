@@ -280,6 +280,30 @@ outbox → Kafka → Elasticsearch 색인을 함께 태운다. DB 에 바로 넣
 > 서비스를 띄운 뒤 터널을 다시 연결했다면 **서비스를 재시작해야 한다.** 커넥션 풀이
 > 끊어진 터널을 붙잡고 있어 요청이 응답 없이 멈춘다.
 
+### 시연용 데이터 (패션 상품·사전예약·이벤트·리뷰)
+
+`seed.py` 가 검색·페이징용 대량 데이터라면, `demo.py` 는 사람이 보는 시연용이다. 서버에서
+compose 네트워크 안에서 실행한다(로컬 IDE 실행 방식은 지원하지 않는다).
+
+```bash
+python3 scripts/seed/demo.py --dry-run                 # 데이터 검사 (어디서나)
+
+read -rs DEMO_PASSWORD && export DEMO_PASSWORD         # 8~15자. 시연 계정 demo01~12 의 비밀번호
+docker run --rm -e DEMO_PASSWORD \
+    -e PAYMENT_TOSS_BASE_URL="$(docker exec payment-service printenv TOSS_BASE_URL)" \
+    --network omisys-network -v /opt/omisys:/repo python:3.12-alpine \
+    python /repo/scripts/seed/demo.py
+```
+
+- 리뷰는 주문과 결제를 거치므로 `LOADTEST=1 ./start.sh` 로 띄운 상태(가짜 Toss, 메일 차단)에서만
+  만든다. 아니면 리뷰만 건너뛰고 종료 코드 1 로 끝난다. 나머지는 그대로 만들어진다.
+- 다시 실행하면 이미 있는 것은 건너뛴다. 사전예약·이벤트·쿠폰 기간은 만든 시점부터 30일이고
+  다시 실행해도 늘리지 않는다.
+- 상품 추가는 `demo_photos.json`(사진)과 `demo_catalog.json`(상품)만 고친다. 사진은 CC0/Public
+  domain, 1MB 미만 JPEG, 짧은 변 600px 이상이다. `sha256sum` 값을 함께 적고
+  `python3 scripts/seed/photos.py` 로 확인한다. 사진 파일은 커밋하지 않는다.
+- 테스트: `python3 -m unittest discover -s scripts/seed`
+
 ### 상품 이미지 저장 구조
 
 상품 이미지는 **버킷 하나**(`omisys-products`, `ap-northeast-2`)에 프리픽스로 나눠 담는다.
