@@ -1,6 +1,7 @@
 package com.omisys.order.order_dto.dto;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -26,6 +27,8 @@ public class OrderCreateRequest {
     private List<OrderProductInfo> orderProductInfos = new ArrayList<>();
 
     @PositiveOrZero(message = "포인트 사용 금액은 0 이상이어야 합니다.")
+    // 주문의 포인트 컬럼은 정수다. 소수를 받으면 반올림되어 저장되고, 취소할 때 쓴 것과 다른 금액이 환불된다
+    @Digits(integer = 9, fraction = 0, message = "포인트는 1점 단위로 사용할 수 있습니다.")
     private BigDecimal pointPrice;
 
     @NotNull(message = "배송지 ID는 필수입니다.")

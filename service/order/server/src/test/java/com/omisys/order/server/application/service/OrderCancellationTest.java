@@ -175,6 +175,36 @@ class OrderCancellationTest {
     }
 
     @Test
+    @DisplayName("취소: 0원 주문은 결제 서비스를 부르지 않고 포인트·재고·쿠폰을 돌려준다")
+    void cancel_free_skipsPayment() throws Exception {
+        ReflectionTestUtils.setField(order, "totalRealAmount", BigDecimal.ZERO);
+        order.complete();
+
+        orderService.cancelOrder(OWNER, ORDER_ID);
+
+        verifyNoInteractions(paymentClient);
+        ArgumentCaptor<PointHistoryDto> point = ArgumentCaptor.forClass(PointHistoryDto.class);
+        verify(userClient).createPointHistory(point.capture());
+        assertThat(point.getValue().getPoint()).isEqualByComparingTo("300");
+        verify(productClient).rollbackStock(any());
+        verify(promotionClient).refundCoupon(COUPON_ID, OWNER);
+        assertThat(order.getState()).isEqualTo(OrderState.CANCELED);
+        // false면 배송 서비스가 취소 기록을 남기지 않아, 늦게 온 결제 완료 이벤트가 배송을 만든다
+        assertCanceledEvent(true);
+    }
+
+    @Test
+    @DisplayName("상세 조회: 0원 주문은 결제 정보가 없으므로 결제 서비스를 부르지 않는다")
+    void getOrder_free_hasNoPayment() {
+        ReflectionTestUtils.setField(order, "totalRealAmount", BigDecimal.ZERO);
+        when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
+
+        assertThat(orderService.getOrder(OWNER, ORDER_ID).getPayment()).isNull();
+
+        verifyNoInteractions(paymentClient);
+    }
+
+    @Test
     @DisplayName("취소: 두 번째 취소는 거절되고 원격 호출이 없다")
     void cancel_twice_secondHasNoRemoteEffect() {
         orderService.cancelOrder(OWNER, ORDER_ID);
@@ -410,6 +440,7 @@ class OrderCancellationTest {
 
         assertThat(response.orderId()).isEqualTo(ORDER_ID);
         assertThat(response.checkoutUrl()).isEqualTo("https://toss/1");
+        assertThat(response.paid()).isFalse();
         ArgumentCaptor<PaymentInternalDto.Create> request = ArgumentCaptor.forClass(PaymentInternalDto.Create.class);
         verify(paymentClient).checkout(request.capture());
         assertThat(request.getValue().getOrderId()).isEqualTo(ORDER_ID);
